@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pályázatfigyelő</title>
+<meta name="claude:search" content="Telefonra tervezett pályázatfigyelő app művészeti és vállalkozói pályázatokhoz, közbeszerzésekhez és alvállalkozói munkát adó cégekhez. Sötét, tipográfiai fejléc nagy számokkal, alatta kőszínű háttéren kártyák a határidőkkel, hátralévő napokkal és támogatási összegekkel; szűrhető és kereshető. Egy kattintással megjelölhető, mi érdekel, mit adtál be.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ece6dc,#141618);--card:light-dark(#fffdf9,#1e2124);--ink:light-dark(#1c1d1f,#eceae5);--mute:light-dark(#6a645b,#a6a29b);--line:light-dark(#ddd5c8,#2e3236);--band:#202428;--stone:#d9d0c1;--hot:#e5482b;--soft:light-dark(#fbe3db,#3a2420);--link:light-dark(#1f4fb8,#93b4ff);--chip:light-dark(#e4dccf,#2a2e32);--sh:light-dark(0 1px 0 #d6cdbf,0 1px 0 #0000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;letter-spacing:-.005em;overflow-x:clip}
+h1,h2,h3{font-family:Geist,system-ui,sans-serif;margin:0;line-height:1.05}
+button,input{font:inherit;color:inherit}
+a{color:var(--link)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(160deg,#2b3035,#1b1e21);color:#f3efe8;padding:calc(20px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 22px max(16px,env(safe-area-inset-left,0px));overflow:hidden}
+header .in{max-width:760px;margin:0 auto}
+.top{display:block}
+.logo{display:grid;font-weight:800;line-height:.8;letter-spacing:-.07em;margin:4px 0 0;font-size:64px}
+.logo span{justify-self:start;white-space:nowrap;padding-right:.06em}
+.l1{color:#f3efe8}
+.l2{color:transparent;-webkit-text-stroke:2px #f3efe8;font-weight:700;margin-top:.02em;padding-bottom:.24em}
+.l2 i{display:inline-block;width:.15em;height:.15em;border-radius:50%;background:var(--hot);margin-left:.06em;vertical-align:baseline}
+#fresh{color:#b9b2a6;font-size:14px;margin:0}
+.frow{display:none}
+#reload{flex:none;border:0;background:#f3efe8;color:#1b1e21;border-radius:999px;min-height:40px;padding:0 16px;font-size:14px;font-weight:600;cursor:pointer}
+#reload:disabled{opacity:.6}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:clamp(16px,3vw,32px);border-top:1px solid #3a4046;padding-top:14px}
+.fig{padding:0 10px;border-left:1px solid #3a4046}
+.fig:first-child{border-left:0;padding-left:0}
+.fig b{display:block;font:700 clamp(30px,8vw,42px)/1 Geist,sans-serif;letter-spacing:-.04em}
+.fig span{font-size:13px;color:#c9c2b6;line-height:1.25;display:block;margin-top:4px}
+.fig.hot b{color:#ff6a4a}
+</style>
+<header>
+ <div class="in">
+  <div class="top">
+   <div>
+    <h1 class="logo" id="logo" aria-label="Pályázatfigyelő"><span class="l1" aria-hidden="true">pályázat</span><span class="l2" aria-hidden="true">figyelő<i></i></span></h1>
+    <div class="frow"><button id="reload" type="button">↻ Frissítés</button><p id="fresh">Betöltés…</p></div>
+   </div>
+  </div>
+  <div class="figs">
+   <div class="fig"><b id="fOpen">–</b><span>nyitott most</span></div>
+   <div class="fig hot"><b id="fSoon">–</b><span>lejár 14 napon belül</span></div>
+   <div class="fig"><b id="fCome">–</b><span>hamarosan nyílik</span></div>
+  </div>
+ </div>
+</header>
+
+<style>
+nav{position:relative;z-index:5;background:var(--bg);padding:16px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
+nav .in{max-width:760px;margin:0 auto;display:grid;gap:12px}
+.tabs{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--chip);border-radius:16px;padding:5px;gap:4px}
+.tabs button{position:relative;z-index:1;transition:color .3s;border:0;background:none;min-height:48px;border-radius:12px;font-family:Geist,sans-serif;font-weight:600;font-size:15px;line-height:1.15;padding:4px 6px;cursor:pointer;color:var(--mute)}
+@media(max-width:420px){.tabs button{font-size:14px}}
+.tabs button[aria-selected=true]{color:#f3efe8}
+#q{width:100%;min-height:48px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 16px;font-size:16px}
+#q:focus{border-color:var(--ink);outline:none}
+.chips{display:grid;gap:10px}
+.cg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cg>span{width:100%;font-size:13px;font-weight:600;color:var(--mute)}
+.chips button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:38px;padding:0 14px;font-size:14px;cursor:pointer;white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--hot);color:#fff;border-color:var(--hot);font-weight:600}
+</style>
+<nav>
+ <div class="in">
+  <div class="tabs" role="tablist"><span class="ind" aria-hidden="true"></span>
+   <button id="t-art" role="tab" data-t="art">Művészeti</button>
+   <button id="t-biz" role="tab" data-t="biz">Vállalkozói</button>
+   <button id="t-con" role="tab" data-t="con">Alvállalkozói lehetőségek</button>
+  </div>
+  <input id="q" type="search" placeholder="Keresés névre, kiíróra, megjegyzésre…" autocomplete="off">
+  <div class="chips" id="chips"></div>
+ </div>
+</nav>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+#msg{font-size:14px;color:var(--mute);margin:0 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#msg b{color:var(--ink)}
+#clr{border:0;background:var(--hot);color:#fff;border-radius:999px;min-height:36px;padding:0 14px;font-size:14px;font-weight:600;cursor:pointer}
+#intro{margin:6px 0 16px;font-size:15px;color:var(--mute)}
+#intro b{display:block;font-family:Geist,sans-serif;font-weight:700;letter-spacing:-.025em;font-size:22px;line-height:1.1;color:var(--ink);margin-bottom:6px}
+#intro p{margin:6px 0;max-width:62ch}
+#intro strong{color:var(--ink)}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px;display:grid;grid-template-columns:78px minmax(0,1fr);gap:14px;box-shadow:var(--sh),0 10px 24px -18px #0006}
+.card.con{grid-template-columns:minmax(0,1fr)}
+.due{border-radius:14px;background:var(--chip);text-align:center;padding:10px 4px 9px;align-self:start}
+.due b{display:block;font:700 30px/1 Geist,sans-serif;letter-spacing:-.04em}
+.due span{font-size:12px;color:var(--mute);display:block;margin-top:3px;line-height:1.25}
+.due.hot{background:var(--hot);color:#fff}.due.hot span{color:#fff}
+.due.soon{background:var(--soft);color:var(--hot)}.due.soon span{color:var(--ink)}
+.due.ok{background:#2f8f5b;color:#fff}.due.ok span{color:#fff}
+.due.come{background:#f6d365;color:#2b2200}.due.come span{color:#2b2200}
+.due b.ic{display:flex;justify-content:center;align-items:center;height:30px}.due b.ic svg{width:26px;height:26px}
+.due.come .hand{transform-box:view-box;transform-origin:12px 12px;animation:tick 8s steps(8,end) infinite}
+@keyframes tick{to{transform:rotate(360deg)}}
+.card h3{font-size:18px;font-weight:600;font-family:Geist,sans-serif;letter-spacing:-.015em;line-height:1.3}
+.who{color:var(--mute);font-size:14px;margin:4px 0 8px}
+.amt{font-weight:600;font-size:15px;margin:0 0 8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.tag{font-size:13px;background:var(--chip);border-radius:999px;padding:3px 10px}
+.tag.k::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--k);margin-right:6px;vertical-align:1px}
+.tag.v{background:#f6d365;color:#2b2200}.tag.n{background:#2f8f5b;color:#fff}.tag.c{background:#2b6c86;color:#fff}
+details{font-size:15px;margin-bottom:10px}
+summary{cursor:pointer;color:var(--link);min-height:32px}
+details p{margin:6px 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.go{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;font-size:15px}
+.go::after{content:"→";margin-left:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:none;min-height:40px;padding:0 14px;border-radius:999px;font-size:14px;cursor:pointer}
+.seg button[aria-pressed=true]{border-color:var(--hot)}
+.seg button[aria-pressed=true]{background:var(--hot);color:#fff;font-weight:600}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+#more{width:100%;min-height:44px;border:1px dashed var(--line);border-radius:12px;background:none;cursor:pointer;color:var(--mute)}
+#srcbox{background:var(--card);border-radius:16px;padding:6px 16px;margin:0 0 14px;box-shadow:var(--sh)}
+#srcbox summary{font-weight:600;min-height:40px;padding-top:8px}
+#srcbox .hint{color:var(--mute);font-size:14px}
+#srclist{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
+#srclist li{border-top:1px solid var(--line);padding-top:8px;overflow-wrap:anywhere}
+#srclist a{font-weight:600}
+#srclist span{display:block;font-size:14px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;display:none;max-width:90vw}
+@supports (animation-timeline: view()){
+ header .logo{animation:lgo linear both;animation-timeline:scroll(root);animation-range:0 320px;transform-origin:0 100%}
+ @keyframes lgo{to{transform:translateY(38%) scale(.92);opacity:.25}}
+ header .figs{animation:fgs linear both;animation-timeline:scroll(root);animation-range:0 320px}
+ @keyframes fgs{to{transform:translateY(-14px);opacity:.4}}
+ .card,#srcbox,#intro{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
+ @keyframes rise{from{opacity:.25;transform:translateY(36px) scale(.96)}to{opacity:1;transform:none}}
+ @keyframes due{from{transform:rotate(-6deg) scale(.85)}to{transform:none}}
+}
+:root{interpolate-size:allow-keywords}
+html{scroll-padding-top:84px}
+.ind{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 18px)/3);background:var(--band);border-radius:12px;transform:translateX(calc(var(--i,0)*(100% + 4px)));transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+#urgent{margin:0 0 18px}
+#urgent h2{font-size:20px;font-weight:700;letter-spacing:-.025em;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+#urgent h2 span{font-size:13px;background:var(--hot);color:#fff;border-radius:999px;padding:2px 9px;letter-spacing:0}
+.rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;margin:0 -2px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+a.mini{flex:0 0 min(78%,250px);scroll-snap-align:start;background:var(--band);color:#f3efe8;border-radius:18px;padding:14px 16px;text-decoration:none;display:grid;gap:4px;align-content:start}
+a.mini b{font-size:28px;font-weight:700;letter-spacing:-.04em;line-height:1}
+a.mini.hot b{color:#ff6a4a}
+.mn{font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mb{font-size:13px;color:#b9b2a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl{grid-column:1/-1;height:4px;border-radius:4px;background:var(--chip);overflow:hidden}
+.tl i{display:block;height:100%;border-radius:4px}
+.due.hot{position:relative}
+.due.hot::after{content:"";position:absolute;inset:-5px;border-radius:18px;border:2px solid var(--hot);animation:pulse 1.8s ease-out infinite;pointer-events:none}
+@keyframes pulse{from{opacity:.8;transform:scale(.94)}to{opacity:0;transform:scale(1.14)}}
+.card.fav{box-shadow:0 0 0 2px var(--hot),0 10px 24px -18px #0006}
+.card:target{box-shadow:0 0 0 3px var(--hot),0 10px 24px -18px #0006}
+.seg button.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:none}}
+details::details-content{height:0;overflow:clip;transition:height .35s ease,content-visibility .35s allow-discrete}
+details[open]::details-content{height:auto}
+#bar{position:fixed;top:0;left:0;right:0;z-index:20;background:var(--band);color:#f3efe8;padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));transform:translateY(-110%);transition:transform .35s cubic-bezier(.2,.8,.2,1);box-shadow:0 8px 20px -12px #000a}
+#bar.on{transform:none}
+#bar .in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.bl{font-size:19px;font-weight:800;letter-spacing:-.05em;white-space:nowrap}
+.bl span{color:transparent;-webkit-text-stroke:1px #f3efe8;font-weight:700}
+.bl i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--hot);margin-left:2px}
+.btabs{display:flex;gap:4px;margin-left:auto}
+.btabs button{border:0;background:none;color:#b9b2a6;min-height:40px;padding:0 10px;border-radius:999px;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .3s,color .3s}
+.btabs button[aria-selected=true]{background:#f3efe8;color:#1b1e21}
+@media(max-width:440px){.bl{display:none}.btabs{margin-left:0;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.btabs button{padding:0 4px;font-size:13px}}
+</style>
+<main>
+ <div id="intro"></div>
+ <details id="srcbox"><summary id="srcsum">Figyelt források</summary><p class="hint">Ezeket az oldalakat nézi át a figyelő minden reggel ehhez a fülhöz. Új forrást a táblázat „Figyelt források” lapján vehetsz fel, vagy szólj a chatben.</p><ul id="srclist"></ul></details>
+ <section id="urgent" hidden></section>
+ <p id="msg"></p>
+ <div id="list"></div>
+ <button id="more" hidden></button>
+</main>
+<div id="bar"><div class="in"><b class="bl">pályázat<span>figyelő</span><i></i></b><div class="btabs"><button type="button" data-t="art">Művészeti</button><button type="button" data-t="biz">Vállalkozói</button><button type="button" data-t="con">Alvállalkozói</button></div></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const DOCS="Claude Docs";
+const S={ref:{object:"node",id:"55e104a3-06d7"},container:{kind:"project",id:"407a3eaa-4438-4f55-8b3c-3b2cdba4384e"},engine:"workbook"};
+const SHEET={art:"Művészeti pályázatok",biz:"Vállalkozói pályázatok",con:"Kivitelezők és kapcsolatok"};
+const MARKS=["Érdekel","Beadva","Nem releváns"];
+const CMARKS=["Megkeresve","Válaszolt","Dolgoztunk együtt","Nem releváns"];
+const SHEET_URL="https://claude.ai/artifact/8xo2iwT8AxyRX3V9LaVkXf";
+
+// Tartalék: a táblázat állapota 2026.12.13-án. Élő kapcsolatnál a táblázatból töltődik.
+const SNAP_DATE="2026.12.13.";
+const SNAP={
+art:[
+[2, "Alkotók a természet és a tudomány határterületén – nemzetközi katalógus", "2026-12-14", "Díj / kiállítás", "Nyitott", "Új", "Bekerülés nemzetközi katalógusba", "Magánszemély alkotók", "Pro Progressione", "https://pafi.hu/p/palyazat-a-termeszet-es-a-tudomany-hatarteruletein-dolgozo-alkotoknak", "Holnap jár le!"],
+[3, "Az Új Reneszánsz – 2027 kortárs kiállítás, nyílt pályázat", "2026-12-31", "Díj / kiállítás", "Nyitott", "Új", "Kiállítási lehetőség", "18 év felett, bármely műfaj", "A.P.Art Gallery Budapest", "https://pafi.hu/p/az-uj-reneszansz-2027-kortars-muveszeti-kiallitas-nyilt-palyazat", "A jelentkezés ingyenes, de a kiállításhoz fizetős Artmentor-tagság kell."],
+[4, "NKA Vizuális Művészetek Kollégiuma – képzőművészet nyílt pályázat", "2027-01-14", "Állami / alapítványi támogatás", "Nyitott", "Új", "Alkotói támogatás max. 1 000 000 Ft; kiállítás, katalógus, alkotótelep, műtárgyvásárlás is", "Magánszemély, szervezet", "Nemzeti Kulturális Alap", "https://pafi.hu/p/a-vizualis-muveszetek-kollegiuma-kepzomuveszet-szakterulet-nyilt-palyazati-felhivasa-1", "NKA portálon, 2027.01.14. éjfélig, hiánypótlás nincs. Altémák: alkotói támogatás (25 M Ft keret), kiállítás (40 M), alkotótelep (10 M), kortárs mű vásárlás, eszközfejlesztés."],
+[5, "NKA Vizuális Művészetek Kollégiuma – filmművészet nyílt pályázat", "2027-01-14", "Állami / alapítványi támogatás", "Nyitott", "Új", "Vissza nem térítendő", "Magánszemély, szervezet, vállalkozás", "Nemzeti Kulturális Alap", "https://nka.hu/kiemelt-kategoriak/palyaztatas/kollegiumok-felhivasai/a-vizualis-muveszetek-kollegiuma-filmmuveszet-szakterulet-nyilt-palyazati-felhivasa-4/", "Mozgóképes munkákhoz releváns. 6 témakör."],
+[6, "Horizon Európa – kultúra és kreatívipar az egészségért (HERITAGE-04)", "2027-01-14", "Nemzetközi / EU", "Nyitott", "Új", "Nagy uniós kutatási projekt", "Főleg nemzetközi konzorciumok, vállalkozás is lehet partner", "Európai Bizottság", "https://pafi.hu/p/culture-heritage-and-creative-industries-for-health-and-well-being-horizon-cl2-2027-01-heritage-04", "Egyéni művésznek csak konzorciumi partnerként reális."],
+[7, "Culture Moves Europe – rezidencia-befogadók felhívása", "2027-01-18", "Nemzetközi / EU", "Nyitott", "Új", "50 EUR/nap/rezidens befogadási támogatás + kiegészítők", "Szervezetek és önfoglalkoztató művészek is, akik vendégművészt fogadnak", "Európai Unió / Goethe-Institut", "https://www.goethe.de/ins/be/en/eur/cme.html", "Rezidencia 21–90 nap, 2027.04.12. és 2028.03.31. között. Egyéni vállalkozóként is beadható."],
+[8, "14. Minoi Nemzetközi Kerámia Verseny (Japán)", "2027-01-29", "Nemzetközi / EU", "Nyitott", "Új", "Nemzetközi díj", "Keramikusok", "Mino (Japán), az MKE hirdeti", "https://mke.hu/aktualis/index.php?mid=4rJNLimeMN6qAhekfomWwM", null],
+[9, "Kéthetes rezidenciák képzőművészeknek – Burgasz (Bulgária)", "2027-01-30", "Nemzetközi / EU", "Nyitott", "Új", "Utazás, szállás, ösztöndíj, műterem", "Képzőművészek", "Re:Create Europe", "https://pafi.hu/p/kethetes-rezidenciaprogramok-kepzomuveszeknek-bulgariaban", "4 rezidencia, 2027. szept–okt."],
+[10, "The Art of Rebuilding – egyhónapos rezidencia, Krakkó", "2027-01-30", "Nemzetközi / EU", "Nyitott", "Új", "1000 EUR díj + max. 350 EUR útiköltség", "Pályakezdő művészek, kulturális szakemberek", "Re:Create Europe", "https://pafi.hu/p/egy-honapos-krakkoi-rezidenciaprogram-muveszeknek-es-kulturalis-szakembereknek-the-art-of-rebuilding", null],
+[11, "Fény a hétköznapokban – országos képzőművészeti pályázat", "2027-01-31", "Díj / kiállítás", "Nyitott", "Új", "Kiállítás a CSÁNYI5-ben, az első 3 helyezettnek utalvány", "18 év felett, max. 3 mű", "Zsilip Művészeti Egyesület", "https://zsilipmuveszetiegyesulet.com/palyazat/", "Meghosszabbított határidő. Megnyitó 2027.02.12."],
+[12, "Gróf Széchényi Ferenc emlékszobor – tervpályázat", "2027-01-31", "Köztéri mű / tervpályázat", "Nyitott", "Új", "Megbízás a szobor elkészítésére (részletek a kiírásban)", "Szobrászok, képzőművészek", "Az MKE oldalán meghirdetve", "https://mke.hu/aktualis/index.php?mid=vXTuCfQJIBFczNpSyQLsrp", "Pályaművek beadása 2027.01.31-ig."],
+[13, "Szabó Dezső Művészeti Ösztöndíj 2027", "2027-02-28", "Ösztöndíj", "Nyitott", "Új", "300 000 Ft", "Tolna megyéhez kötődő fiatal, pályakezdő képző- vagy iparművészek", "Víz'P'Art Közalapítvány", "https://palyazatmenedzser.hu/szabo-dezso-muveszeti-osztondij-palyazat-tolna-megyehez-kotodo-fiatal-kezdo-kepzo-vagy-iparmuvesz-tamogatasara/", "Eredményhirdetés 2027 márciusában."],
+[14, "Culture Moves Europe – egyéni mobilitási támogatás", "2027-04-30", "Nemzetközi / EU", "Nyitott", "Új", "Utazási és napidíj-támogatás külföldi szakmai projekthez", "18 év feletti művészek, kulturális szakemberek (max. 5 fős csoport)", "Európai Unió / Goethe-Institut", "https://www.goethe.de/culturemoveseurope", "Havonta bírálnak, végső határidő 2027.04.30. Érdemes korábban beadni. Kell meghívólevél külföldi partnertől."],
+[15, "MMA Művészeti Ösztöndíjprogram (3 éves)", null, "Ösztöndíj", "Várható", "Új", "Havi bruttó 200 000 Ft, 36 hónapig", "18–50 év közötti magyar adóazonosítóval rendelkezők, végzettség nem feltétel", "Magyar Művészeti Akadémia", "https://osztondij.mma-mmki.hu", "Általában tavasszal hirdetik meg (márc–ápr. határidővel)."],
+[16, "Kreatív Európa – európai együttműködési projektek 2027", null, "Nemzetközi / EU", "Várható", "Új", "61 M EUR teljes keret", "Kulturális szervezetek nemzetközi partnerségben", "Európai Bizottság (EACEA)", "https://culture.ec.europa.eu/creative-europe/creative-europe-culture-strand/european-cooperation-projects", "A felhívás 2027 I. negyedévében várható."],
+[17, "MQ Artist-in-Residence, Bécs", null, "Nemzetközi / EU", "Várható", "Új", "Kéthónapos rezidencia Bécsben", "Kortárs képzőművészek és kurátorok (Magyarország is)", "MuseumsQuartier / tranzit.hu", "https://www.mqw.at/en/artists-in-residence/call-for-application/", "A 2027-es kör lezárult (2026.09.15.); a következő felhívás 2027 nyarán várható."],
+[18, "Kozma Lajos kézműves iparművészeti ösztöndíj", null, "Ösztöndíj", "Várható", "Új", "Havi bruttó 200 000 Ft, 1 évig", "35 év alatti, önálló művészeti tevékenységet folytató kézműves-iparművészek", "Petőfi Kulturális Ügynökség (a Magyar Kultúráért Alapítvány megbízásából)", "https://petofi.hu/palyazat/kozma-lajos-kezmuves-iparmuveszeti-osztondij-1?_locale=hu", "A link a tavalyi (2026-os, már lezárult) felhívásra mutat, ott megnézheted a feltételeket és a letölthető kiírást. A 2027-es kör a Derkovits-ösztöndíjjal együtt várható (december–január), beadás a KPTR rendszerben."],
+[19, "Mamidakis Art Prize 2027 – nagyméretű kültéri szobor/installáció, Kréta", "2026-12-30", "Nemzetközi / EU", "Nyitott", "Új", "15 000 EUR díj, a mű tartósan kiállítva", "Görög és nemzetközi művészek (szobrászat, installáció, land art)", "G. & A. Mamidakis Foundation", "https://www.e-flux.com/announcements/6788312/open-call-for-art-prize-2027", "Pályamű: helyspecifikus kültéri szobor-installáció a Minos Palace (Agios Nikolaos) területére. A határidő egy gyűjtőoldalról származik, a kiírónál ellenőrizd."],
+[20, "Forma viva 2027 – nemzetközi szobrászszimpózium, Szlovénia", "2027-01-11", "Nemzetközi / EU", "Nyitott", "Új", "Részvétel a szimpóziumon, a tölgyfa szobor a Forma viva szoborparkba kerül", "Bárki jelentkezhet, várhatóan 2 szobrászt választanak", "Galerija Božidar Jakac, Kostanjevica na Krki", "https://www.galerija-bj.si/en/dogodki/javni-natecaj-za-mednarodni-simpozij-kiparjev-forma-viva-202/", "Ingyenes jelentkezés. Faszobrászat (tölgy), 2027. július 1–31. Közel van, Magyarországról könnyen elérhető."],
+[21, "First Plinth: Public Art Award 2027", "2027-01-12", "Nemzetközi / EU", "Nyitott", "Új", "Köztéri szobor megvalósítása", "Szobrászok, Egyesült Királyság és nemzetközi", "Royal Society of Sculptors (London)", "https://sculptors.org.uk/awards/first-plinth", "Köztéri szobrászati díj; a részleteket és a jogosultságot a Royal Society of Sculptors oldalán ellenőrizd."],
+[22, "medienfrische_27 – művészrezidencia, Ausztria", "2027-02-20", "Nemzetközi / EU", "Nyitott", "Új", "Rezidencia (részletek a kiírásban)", "Nemzetközi művészek", "medienfrische, Pfafflar (Tirol)", "https://www.medienfrische.com/en/open-call/", "A link a szervező open call oldalára mutat. A 2027-es határidő (febr. 20.) gyűjtőoldalról származik; a tavalyi kör határideje 2026. febr. 22. volt, ezért a szervezőnél ellenőrizd."],
+[23, "The ARK – két tartós kültéri szobor, Costa Rica", "2027-02-28", "Nemzetközi / EU", "Nyitott", "Új", "Legalább 2 hónapos rezidencia szállással, ellátással, eszközökkel és anyagokkal", "Nemzetközi szobrászok (szobrászat, installáció, land art)", "The ARK, Santa Teresa", "https://artistcommunities.org/node/5499", "Nincs jelentkezési díj. Szobronként egy művészt választanak, a mű legalább 4 m magas, tartós kültéri alkotás. Az utazást, a vacsorát és a művészi honoráriumot nem fizetik."],
+[24, "COCA Project – Eclipse rezidenciák, Puglia (Olaszország)", "2027-03-26", "Nemzetközi / EU", "Nyitott", "Új", "16 teljesen vagy részben finanszírozott rezidencia + projekttámogatás", "Nemzetközi művészek", "COCA Project", "https://cocaproject.art/", "Az előválogatás ingyenes. A határidő előtt is lezárulhat, ha betelik a döntősök száma."],
+[25, "Derkovits Gyula képzőművészeti ösztöndíj 2027", null, "Ösztöndíj", "Várható", "Új", "Havi bruttó 200 000 Ft 12 hónapig (összesen 2,4 M Ft), 2026-ban 22 ösztöndíjas", "40 év alatti, önálló művészi tevékenységet igazoló képzőművészek (festő, grafikus, szobrász, intermédia); korábbi ösztöndíjasok életkortól függetlenül", "Petőfi Kulturális Ügynökség (a Magyar Kultúráért Alapítvány megbízásából)", "https://petofi.hu/palyazat/derkovits-gyula-kepzomuveszeti-osztondij-1?_locale=hu", "A link a tavalyi (2026-os, már lezárult) felhívásra mutat: ott megnézheted a feltételeket, a letölthető kiírást és a KPTR-útmutatót. A 2027-es felhívás még nem jelent meg; az előző körök december közepén nyíltak, január közepi határidővel (2026: jan. 15.). Ha megjelenik, a napi figyelő átírja a linket és kitölti a határidőt. Beadás a KPTR rendszerben, érdemes előre regisztrálni és összeállítani a portfóliót."],
+[26, "EMAF 40 – European Media Art Festival, nemzetközi pályázat (installáció, szobor, helyspecifikus és interaktív mű), Németország", "2026-12-15", "Nemzetközi / EU", "Nyitott", "Új", "Bemutatás a fesztiválon (Osnabrück)", "Nemzetközi médiaművészek, installációs és szobrászati munkák is", "European Media Art Festival", "https://www.artrabbit.com/artist-opportunities?type=Exhibition+Opportunity", "Ingyenes nevezés. A határidő 2026.12.15., de előbb is lezárulhat, ha 2200 pályázat beérkezik. A határidő gyűjtőoldalról (ArtRabbit) származik, a kiírónál ellenőrizd."],
+[27, "16. Nemzetközi Szobrászszimpózium (Skulpturen Rheinland-Pfalz) – szobrászszimpózium, Németország", "2026-12-31", "Nemzetközi / EU", "Nyitott", "Új", "5000 EUR alkotói díj + szállás, ellátás, anyag (homokkő, acél/fém, fa)", "Hivatásos, szabadúszó szobrászok (land art is); a korábbi résztvevők kizárva", "Skulpturen Rheinland-Pfalz e.V. (Kaiserslautern mellett)", "https://sculpture-network.org/en/page/93620/16.-internationale-bildhauersymposion-des-skulpturen-rheinland-pfalz", "Kétfordulós: 1. forduló jelentkezés 2026.12.31-ig, a kiválasztott 25 művész 2027.08.31-ig anonim tervet ad be. A szimpózium 2028.07.30–09.03. Nevezési díj nincs feltüntetve, az utazást és a szerszámokat te fizeted. Nemzetiségi korlátot nem említ, de kérdéssel írj az info@skulpturen-rheinland-pfalz.de címre (telefonon nem fogadnak kérdést). A határidő a Sculpture Network gyűjtőoldalról származik."],
+[28, "Digital Stone Project 2027 – robotos kőfaragó rezidencia, Olaszország (Toszkána)", "2027-01-05", "Nemzetközi / EU", "Nyitott", "Új", "FIZETŐS rezidencia: 6900 EUR (egyágyas) / 6450 EUR (kétágyas) részvételi díj szakmai résztvevőknek", "Nemzetközi művészek, tervezők, építészek", "Digital Stone Project / Garfagnana Innovazione", "https://www.digitalstoneproject.com/", "Digitális gyártás + kőfaragás: CNC-robot nagyolja ki a digitális modelledet apuániai (toszkán) kőből, a többit kézzel faragod. 2027.05.29–06.26., Gramolazzo (Lucca). Ösztöndíjat nem említ; extra marási óra 70 EUR/óra."],
+[29, "The Royal Society of British Artists Open Call 2027 – kiállítás (szobrászat is), Egyesült Királyság", "2027-01-08", "Nemzetközi / EU", "Nyitott", "Új", "Kiállítás a londoni Mall Galleriesben", "Bárhol élő művészek; szobrászat, rajz, festészet, grafika, művészenként legfeljebb 6 mű", "Royal Society of British Artists / Mall Galleries", "https://www.artrabbit.com/artist-opportunities?type=Exhibition+Opportunity", "Nevezési díjas (az összeget a Mall Galleries oldalán ellenőrizd). A szállítás az Egyesült Királyságba költséges. A határidő gyűjtőoldalról (ArtRabbit) származik."],
+[30, "Marca Corona Award 2027 – kerámiában megvalósuló művészeti díj, Olaszország", "2027-01-11", "Nemzetközi / EU", "Nyitott", "Új", "1500 EUR + rezidencia a Ceramiche Marca Corona gyárban, a mű a cég gyűjteményébe kerül", "18–35 év közötti művészek és tervezők", "Ceramiche Marca Corona (Sassuolo)", "https://www.galleriamarcacorona.com/en/marca-corona-2026-2027-award/", "KORHATÁR: legfeljebb 35 éves lehetsz. Téma: „Segni Comuni” (Közös jelek). Ingyenes nevezés. Eredményhirdetés 2027.02.05. (ART CITY Bologna)."],
+[31, "EU-COM-E Open Arts Call – részvételi, közösségi művészeti pályázat (Németország / Franciaország / Olaszország)", "2027-01-20", "Nemzetközi / EU", "Nyitott", "Új", "3 nyertes: kb. 5 napos alkotói program anyag-, utazási és szállástámogatással, mentorálás, bemutatás Berlinben; pénzdíj nincs", "18 év feletti művészek, kézművesek, tervezők (egyénileg vagy kollektívában); szobrászat, installáció, design, kézművesség is", "EU-COM-E (Circular Museum) uniós projekt", "https://circularmuseum.eu/eu-com-e-open-arts-call/", "Ingyenes nevezés, 2027.01.20. 23:00 CET. Téma: a művészet mint kapcsolat- és közösségteremtő eszköz (SPACES / VOICES / FACES). 18 pályázó jut tovább, eredmény 2027.07.20-ig."],
+[32, "SINOSZ arculati ötletpályázat („Te milyennek látod a SINOSZ-t?”)", "2027-02-28", "Díj / kiállítás", "Nyitott", "Új", "1. díj 300 000 Ft", "18 év feletti alkotók, felső korhatár nincs", "Siketek és Nagyothallók Országos Szövetsége (SINOSZ)", "https://palyazatmenedzser.hu/te-milyennek-latod-a-sinosz-t-arculati-otletpalyazat/", "Grafikai, design jellegű pályázat. Beadás e-mailben 2027.02.28. 23:59-ig. A forrás gyűjtőoldal (PályázatMenedzser), a teljes kiírást a SINOSZ-nál kérd el."],
+[33, "Kőbánya Underground 2027 – fesztivál és rezidencia a kőbányai pincerendszerben", "2026-12-13", "Rezidencia", "Nyitott", "Új", "Szállás, utazás és adott esetben alkotói díj", "Művészek és kollektívák (installáció, köztéri mű, szobor, videó, digitális munka)", "irregulari kollektíva (kurátor: Meisels Bence)", "https://www.opencallartist.com/o/6bf123f6-cd00-4f1a-bd81-138ff37d6aaf/kobanya-underground-2027", "A HATÁRIDŐ MA (2026.12.13.) – a gyűjtőoldal (OpenCall) szerint, a szervező saját oldalát nem találtam; a hirdetésben szereplő e-mail-címen érdeklődj, hátha még befogadják. Kéthetes interdiszciplináris fesztivál a kőbányai pincékben, vagy egyeztetés szerint hosszabb kutatási rezidencia. Nevezési díjat nem említ."],
+[34, "Künstlerstadt Kalbe – Nemzetközi Téli Kampusz 2027 – művészrezidencia, Németország", "2026-12-14", "Nemzetközi / EU", "Nyitott", "Új", "Ingyenes szállás és műterem, alapanyag- és eszközkészlet, mentor; külföldről érkezőknek max. 300 EUR útiköltség", "Hazai és nemzetközi művészek, kollektívák, hallgatók, korhatár nélkül (képzőművészet is)", "Künstlerstadt Kalbe e.V. (Szász-Anhalt)", "https://kuenstlerstadt-kalbe.de/residenz/", "HOLNAP JÁR LE. 2027.02.22–03.21., 2–4 hetes tartózkodás; a teljes időszakban jelen kell lenned. Jelentkezési díjat nem említ. Kapcsolat: opencall@kuenstlerstadt-kalbe.de."],
+[35, "NART – művészeti kutatói ösztöndíj és rezidencia, Narva (Észtország)", "2026-12-28", "Nemzetközi / EU", "Nyitott", "Új", "1500 EUR ösztöndíj + max. 1000 EUR gyártási támogatás + max. 500 EUR útiköltség", "Képzőművészek, tervezők, építészek és más művészek", "Narva Art Residency (NART) és a Tallinni Egyetem", "https://www.nart.ee/en/open-call-tallinn-university-artistic-research-fellowship-at-nart/", "Két hónap Narvában, 2027.05.01–06.30. Angol nyelvű jelentkezés. A szállásról a Kreatív Európa Iroda ismertetője nem ír, a kiírásban ellenőrizd."],
+[36, "WARP Wood Fellowships 2027 & 2028 – fa-szobrász rezidencia, USA (Philadelphia)", "2027-01-04", "Nemzetközi / EU", "Nyitott", "Új", "Heti ösztöndíj (a kiírásban ellenőrizd), 1000 USD utazási és anyagkeret, szállás, oda-vissza utazás", "Bármely országból, bármely pályaszakaszban lévő művészek, akik fával dolgoznak", "Museum for Art in Wood", "https://museumforartinwood.org/warp-wood-2027-2028-open-call/", "Ingyenes jelentkezés, nincs rezidenciadíj. Kilenchetes program: 2027.06.07–08.06. vagy 2028.06.05–08.04. A határidő 2027.01.04. 23:59 EST (magyar idő szerint jan. 5. hajnal). Az ösztöndíj összege a gyűjtőoldalon ellentmondásos (heti 400 vagy 1600 USD), a hivatalos kiírásban nézd meg."],
+[37, "HAB Díj 2026 – alkotói pályázat", "2027-01-07", "Díj / kiállítás", "Nyitott", "Új", "Nettó 2 500 000 Ft (fele a szerződéskötéskor, fele a mű átadásakor); a mű az alapítványé lesz", "Legalább 35 éves, művészeti végzettségű vagy azzal egyenértékű szakmai hátterű, magyar adóazonosítóval rendelkező alkotók; szobor is lehet", "Művészet Támogatásáért és Fejlesztéséért Alapítvány (MBH Bank)", "https://arthab.hu/wp-content/uploads/2026/11/alkotoipalyazat_2026_tajekoztato_02_online.pdf", "Egy nyertes. Max. 3 alkotói terv nyújtható be, csak PDF-ben, e-mailben a palyazat@arthab.hu címre (tárgy: „HAB DÍJ 2026.”), 2027.01.07. 24:00-ig. Kérdés 2027.01.06. 12:00-ig küldhető. Erkölcsi bizonyítvány kell. Nevezési díj nincs."],
+[38, "de ateliers – kétéves műtermi program, Amszterdam (Hollandia)", "2027-01-13", "Nemzetközi / EU", "Nyitott", "Új", "Műterem, ösztöndíj és munkakeret, heti konzultáció, műhelyhasználat", "Pályakezdő képzőművészek bármely országból (jellemzően 20–30 évesek; 30 felett indokolni kell, miért vagy pályakezdő)", "de ateliers", "https://de-ateliers.nl/en/apply", "Korhatár formálisan nincs, de a pályakezdőknek szól. Művészeti végzettség nem kell; jó angoltudás kell. Műhelyhasználat technikai vezetőkkel (szobrászathoz is)."],
+[39, "Sculpture Space International Artist Residency 2028 – szobrászrezidencia, USA (Utica, New York)", "2027-01-15", "Nemzetközi / EU", "Nyitott", "Új", "1000 USD ösztöndíj, szállás, műterem, technikai segítség (2 hónap)", "Bármely országból, bármely pályaszakaszban lévő szobrászok", "Sculpture Space", "https://www.sculpturespace.org/application", "Nevezési díj: 35 USD. Rezidenciadíj nincs; utazás, étkezés és anyag a te költséged. Amerikai beutazási engedélyt magadnak kell intézned. Eredmény márciusban."],
+[40, "Rijksakademie rezidencia 2028 – Amszterdam (Hollandia)", "2027-02-01", "Nemzetközi / EU", "Nyitott", "Új", "Műterem, munkakeret és ösztöndíj 1–2 évre (2028. jan–dec., +1 év lehetséges), műhelyek, technikai szakemberek", "Nemzetközi művészek; formális végzettség nem kell, de jellemzően BA/MA és 2–3 év önálló pálya", "Rijksakademie van beeldende kunsten", "https://rijksakademie.nl/en/residency-apply/apply", "Az online űrlap 2027.01.01-jén nyílik, határidő 2027.02.01. 23:59 CET. Jelentkezési díjat a forrás (exindex) nem említ. Nagyon erős, jól felszerelt műhelyek (fa, fém, kerámia, öntés)."],
+[41, "Salzburgi Nemzetközi Nyári Akadémia 2027 – ERSTE Alapítvány ösztöndíjai közép-európai művészeknek, Ausztria", null, "Nemzetközi / EU", "Várható", "Új", "A kurzus díja, utazás, napidíj és szállás (14 ösztöndíj)", "Pályakezdő művészek és kurátorok többek között Magyarországról (HR, CZ, HU, RO, SK, SI, UA)", "ERSTE Foundation / tranzit.org / Salzburgi Nyári Akadémia", "https://tranzit.org/en/grants/summer+academy+salzburg/", "Évente rendszeresen meghirdetik: a 2026-os kör februárban nyílt, a határidő márc. 15. volt; a 2027-es kurzusprogram február elején jelenik meg (summeracademy.at). Az akadémia kurzusai részben az Untersberg kőbányában zajlanak (kőszobrászat). Az akadémia saját ösztöndíjaira a 2026-os határidő ápr. 7. volt."],
+[42, "FUTURES Magyar Tehetségek 2027 – fotográfia (Capa Központ)", "2027-01-03", "Díj / kiállítás", "Nyitott", "Új", "5 alkotó kerül be az európai FUTURES fotográfiai platformba (bemutatkozás, szakmai program, budapesti kiállítás)", "Pályakezdő fotográfusok, akiknek még nem volt egyéni kiállításuk külföldön és nem nyertek neves nemzetközi díjat", "Capa Központ", "https://www.fotoklikk.eu/2026/11/30/futures-nyilt-palyazat-magyar-tehetsegek-2027/", "FOTÓ. A link a FotoKlikk cikkére mutat (a cikkben az évszám elírás: a helyes határidő 2027. jan. 3., 23:59). Döntés 2027. febr. 1-ig."],
+[43, "Sony World Photography Awards 2027 – nemzetközi fotópályázat", "2027-01-12", "Nemzetközi / EU", "Nyitott", "Új", "Series: 25 000 USD + egyéni kiállítás Londonban; Single Image: 5000 USD; Sony felszerelés", "Bárki 18 év felett, bármilyen szinten", "World Photography Organisation", "https://www.worldphoto.org/pro", "FOTÓ. Ingyenes nevezés. Series (5–10 kép): 2027. jan. 12., 16:00 GMT; Single Image: 2027. jan. 5. Ugyanaz a kép nem mehet mindkettőbe."],
+[44, "World Press Photo Contest 2027 – sajtó- és dokumentarista fotó", "2027-01-13", "Nemzetközi / EU", "Nyitott", "Új", "Legfeljebb 11 000 EUR, vándorkiállítás, Fujifilm felszerelés, amszterdami út", "Hivatásos fotóriporterek és dokumentarista fotósok, világszerte", "World Press Photo Foundation", "https://www2.fundsforngos.org/fellowships/submit-applications-for-world-press-photo-contest-2027/", "FOTÓ. Ingyenes nevezés, határidő 2027. jan. 13., 13:00 CET. A link gyűjtőoldalra mutat, a nevezés a World Press Photo oldalán történik."],
+[45, "Kranj Foto Fest 2027 – fotókiállítási open call, Szlovénia", "2027-01-10", "Nemzetközi / EU", "Nyitott", "Új", "Fődíj: egyéni kiállítás, 1000 EUR, útiköltség max. 400 EUR, szállás; további max. 12 projekt csoportos kiállításon, a gyártási költséget a fesztivál állja", "18 év feletti fotósok, vizuális művészek, bárhonnan; téma nincs megkötve", "Kranj Foto Fest (Zavod Photo Dialogue)", "https://app.entrythingy.com/calls/external/kranj-foto-fest-open-call-for-exhibitions-2026/", "FOTÓ. Nevezési díj (tavaly 12 EUR). Közel van (Szlovénia). A határidő gyűjtőoldalról ismert; a 2027-es felhívás linkje az oldalon a „See the 2027 call” gomb mögött."],
+[46, "camerAmore 2027 – TIPA nemzetközi fotópályázat", "2027-02-15", "Nemzetközi / EU", "Nyitott", "Új", "Összdíjazás 3000 EUR (fődíj 1500 EUR, kategóriagyőztesek 500–500 EUR)", "Fotósok világszerte", "TIPA (Technical Image Press Association)", "https://www.tipa.com/cameramore-2027/", "FOTÓ. A díjesélyes képeknél igazolni kell, hogy valódi fényképezéssel készültek. Eredményhirdetés 2027 márciusában."],
+[47, "Kőszegi Sajtófotó Pályázat", "2027-02-06", "Díj / kiállítás", "Nyitott", "Új", "Részletek a kiírásban", "Magánszemélyek", "Kőszeg (a pafi.hu-n meghirdetve)", "https://pafi.hu/p/koszegi-sajtofoto-palyazat", "FOTÓ. A díjazás és a nevezési feltételek a kiírásban."],
+[48, "Az élet apró csodái – CEWE fotópályázat (és CEWE Photo Award 2027)", "2027-01-11", "Díj / kiállítás", "Nyitott", "Új", "Fődíj: kétszemélyes út Marmarisba", "Bárki (főleg amatőr fotósoknak)", "CEWE Magyarország", "https://cewe.hu/palyazat.html", "FOTÓ. Kategóriák: Úton, Találkozások, Pillanatok. Feltöltéskor a nemzetközi CEWE Photo Award 2027-re is benevezhetsz."],
+[49, "Pécsi József fotóművészeti ösztöndíj 2027", null, "Ösztöndíj", "Várható", "Új", "Várhatóan havi bruttó 200 000 Ft 12 hónapig (mint a többi PKÜ-ösztöndíj)", "Fiatal fotóművészek (korhatár a kiírásban)", "Petőfi Kulturális Ügynökség (a Magyar Kultúráért Alapítvány megbízásából)", "https://petofi.hu/palyazat/pecsi-jozsef-fotomuveszeti-osztondij-1?_locale=hu", "FOTÓ. A link a tavalyi (lezárult) felhívásra mutat. A 2027-es kör a Derkovits- és Kozma-ösztöndíjjal együtt várható (december–január), beadás a KPTR-ben."],
+[50, "Kunst am Bau – a Bundeswehr Egészségügyi Intézetének új épülete, előcsarnok (Kiel-Kronshagen, Németország)", "2027-01-07", "Nemzetközi / EU", "Nyitott", "Új", "Megbízás a mű elkészítésére (a keretösszeg a kiírás PDF-jében)", "Hivatásos képzőművészek, nemzetiségi vagy területi korlátozás nélkül", "Bundesamt / Bundeswehr, a wettbewerbe-aktuell.de online pályázati rendszerén", "https://ovf.wettbewerbe-aktuell.de/de/wettbewerb-51023", "Nyílt, kétfordulós Kunst am Bau pályázat: az 1. fordulóban vázlatterv 2027.01.07. 16:00-ig, a zsűri legfeljebb 10 pályázót hív a 2. fordulóba. A pályázat nyelve NÉMET (angol nyelvű kiírás letölthető). Helyspecifikus, az intézet arculatához kapcsolódó mű az előcsarnokba. A keretösszeget és a díjazást a kiírás PDF-jében ellenőrizd."],
+[51, "1% artistique – maradandó műalkotás a douarnenezi Jean-Marie Le Bris líceumhoz (Bretagne, Franciaország)", "2027-01-04", "Nemzetközi / EU", "Nyitott", "Új", "135 200 EUR bruttó (tervezés, kivitelezés, telepítés, szerzői jog); a 2. fordulóba jutók 4200 EUR tiszteletdíjat kapnak", "Hivatásos művészek vagy csoportok, franciák és külföldiek is; rendezett adó- és járulékfizetés kell", "Lycée Jean-Marie Le Bris / Bretagne régió, a francia Kulturális Minisztérium oldalán", "https://www.culture.gouv.fr/catalogue-des-demarches-et-subventions/appels-a-projet-partenaires/appel-a-projets-artistique-creation-d-une-aeuvre-d-art-pour-le-lycee-jean-marie-le-bris-a-douarnenez-1-culturel", "Közbeszerzés jellegű, kétfordulós: 1. forduló (önéletrajz, motivációs levél, 5 fő referencia, portfólió) 2027.01.04. 16:00-ig, kizárólag a Mégalis Bretagne platformon (245057-es eljárás); kérdések 2026.12.31-ig. 3–5 döntős, kötelező helyszíni bejárás 2027.03.11-én, meghallgatás 2027.05.27. Téma: Jean-Marie Le Bris, Douarnenez, biodiverzitás. A kiírás FRANCIA nyelvű. Egyéni vállalkozóként adó- és járulékigazolás kellhet."],
+[52, "1% artistique – műalkotás a VetAgro Sup új állatkórházához (Marcy-l'Étoile, Lyon mellett, Franciaország)", "2026-12-15", "Nemzetközi / EU", "Nyitott", "Új", "Keretösszeg a kiírás (RC) PDF-jében", "Művészek egyénileg vagy csoportban (a feltételek a kiírásban)", "VetAgro Sup, a francia Kulturális Minisztérium (DRAC Auvergne-Rhône-Alpes) oldalán", "https://www.culture.gouv.fr/regions/drac-auvergne-rhone-alpes/appels-a-projets-en-auvergne-rhone-alpes/conception-realisation-et-installation-d-une-aeuvre-d-art-1-artistique-batiment-chuvac-vetagro-sup-marcy-l-etoile-69", "HAMAROSAN LEJÁR: 2026.12.15. 17:00. Jelentkezés a marches-publics.gouv.fr közbeszerzési platformon (a kiírás ingyen letölthető). 4 döntős, tanulmányterv 2027.05.03-ig, átadás 2028 III. negyedévében. FRANCIA nyelvű."],
+[53, "Cité internationale des arts, 2—12 rezidenciaprogram – 2–12 hónapos műterem Párizsban (Franciaország)", "2027-01-18", "Nemzetközi / EU", "Nyitott", "Új", "Lakó- vagy munkaműterem Párizsban, 2–12 hónapra; NEM ösztöndíj: a műterem bérleti díját a művész fizeti (lakóműterem kb. 635 EUR/hó-tól, munkaműterem 265–446 EUR/hó)", "Bármely nemzetiségű képzőművészek (és más művészeti ágak), legalább 5 év szakmai múlttal, 18 év felett, felső korhatár nincs; diák nem pályázhat", "Cité internationale des arts, Párizs", "https://www.citeinternationaledesarts.fr/en/appels-a-candidature/2-12/", "A világ legnagyobb művészrezidenciája, 300+ művész közösségével. A tavalyi kör határideje 2026.01.18. volt; az oldal most 2027.01.18-i határidőt mutat. Az oldal nem írja ki egyértelműen, melyik időszakra szól az új kör (valószínűleg 2027 ősze – 2028 nyara), ezt a jelentkezés előtt ellenőrizd. Jelentkezési díjat nem említ. Az ösztöndíjat máshonnan kell hozzá szerezni (pl. Culture Moves Europe, NKA)."],
+[54, "Noorderlicht Biennale 2027 – fotós open call (Groningen, Hollandia)", "2026-12-15", "Nemzetközi / EU", "Nyitott", "Új", "Művészi honorárium: meglévő mű 640 EUR, átdolgozás 1485 EUR, új mű 3179 EUR; a fesztivál állja a nyomtatást, keretezést, szállítást, biztosítást", "Fotósok és lencsealapú művészek bármely országból, kortól és pályaszakasztól függetlenül, egyénileg vagy csoportban", "Noorderlicht", "https://noorderlicht.com/en/updates/open-call-noorderlicht-bi%C3%ABnnale-play-2027", "FOTÓ. HAMAROSAN LEJÁR (2026.12.15.). Nevezési díj: 5 EUR projektenként. Több projekt is beadható, külön-külön. Angol nyelvű jelentkezés."],
+[55, "RPS International Photography Exhibition 168 – nemzetközi fotókiállítás (Egyesült Királyság)", "2026-12-15", "Nemzetközi / EU", "Nyitott", "Új", "IPE-díj 1000 GBP + RPS-tagság; 30 év alattiak díja 1000 GBP; egy alkotónak kéthetes egyéni kiállítás; 100 kép vándorkiállításon", "Bárki, bármely korban és országból (amatőr és hivatásos is)", "Royal Photographic Society", "https://rps.org/exhibitions/ipe-168", "FOTÓ. HAMAROSAN LEJÁR (2026.12.15.). A PhMuseum gyűjtőoldal szerint a nevezés ingyenes (4 kép sorozatból vagy 4 önálló kép); a feltételeket az RPS oldalán ellenőrizd. Téma nincs megkötve, kísérleti eljárások is."],
+[56, "ART CIRCLE Austria 2027 – nyolcnapos művészrezidencia, St. Wolfgang (Ausztria)", "2026-12-15", "Nemzetközi / EU", "Nyitott", "Új", "Ingyenes egyágyas szállodai szoba és ellátás, 500 EUR ösztöndíj, max. 400 EUR anyagköltség, záró csoportos kiállítás", "Hivatásos művészek bármely ágból, világszerte (fókusz: képzőművészet); diák nem pályázhat (PhD kivétel)", "ART CIRCLE International", "https://artcircle.si/en/open-call/", "HAMAROSAN LEJÁR (2026.12.15.). Az utazást te fizeted. A nyitvatartási időben a műteremben kell dolgoznod (nyilvános alkotás). Jelentkezési díjat a gyűjtőoldal (ArtRabbit) nem említ. Közel van, autóval elérhető."],
+[57, "X. BICMA – Marratxí Nemzetközi Kerámia Biennálé (Mallorca, Spanyolország)", "2026-12-30", "Nemzetközi / EU", "Nyitott", "Új", "A legutóbbi (IX., 2025) kiírásban 10 000 EUR fődíj; az idei díjazás a kiírásban", "Keramikusok a világ minden tájáról, egyénileg vagy csoportban, egy eredeti művel", "Marratxí Önkormányzata (Ajuntament de Marratxí)", "https://www.marratxi.es/marratxi-convoca-la-x-biennal-internacional-de-ceramica-bicma-2/?lang=es", "A határidő a Ceramics Now 2027-es kerámianaptárából származik; a kiíró oldala a futáskor nem töltött be, a feltételeket (nevezési díj, beküldés módja) ott ellenőrizd. SPANYOL/KATALÁN nyelvű kiírás."],
+[58, "AIR InSILo 2027 – hét hetes művészrezidencia, Hollabrunn (Ausztria)", "2026-12-30", "Nemzetközi / EU", "Nyitott", "Új", "2450 EUR honorárium, max. 400 EUR anyag, max. 400 EUR utazás, max. 175 EUR helyi közlekedés, műhely- és eszközhasználat, mentorálás", "Bármely médium, nemzetiségi korlát nélkül; késői pályakezdő és korai középpályás művészeknek; BA/MA-hallgató nem pályázhat (PhD igen)", "AIR InSILo", "https://in-silo.com/open_call_2027_stage_1", "Kétfordulós: 1. forduló 2026.12.30. 23:00 CET (ingyenes: portfólió + max. 3 mondatos motiváció), 2. forduló 2027.01.31. (7 EUR szolidaritási díj). Időszak: 2027. ápr–máj vagy jún–júl (3 hónapos „Hardship” változat jún–aug). A pályázatban kötelezően szerepeltetni kell a kiírás egy megadott metaforáját. Hollabrunn kb. 1 órára van Bécstől."],
+[59, "La Baldi Residency – művészrezidencia, Grosseto (Toszkána, Olaszország)", "2027-01-02", "Nemzetközi / EU", "Nyitott", "Új", "Évente 2 egyhónapos, teljesen díjmentes rezidencia; a többieknek saját lakás/ház konyhával", "Művészek, írók, kutatók világszerte, bármely pályaszakaszban, egyénileg vagy csoportban", "Cultivate", "https://www.cultivateprojects.net/labaldi", "A MŰVÉSZ FIZET: 1000 EUR / 2 hét vagy 1600 EUR / 1 hónap (+150 EUR visszajáró kaució); csak a 2 ösztöndíjas hely ingyenes. Jelentkezési díj nincs. Étkezés, anyag, utazás nincs benne. Angol nyelvű jelentkezés."],
+[60, "The St. Regis Venice – építészeti installáció open call (Velence, Olaszország)", "2027-01-05", "Nemzetközi / EU", "Nyitott", "Új", "7500 EUR keret (gyártás, logisztika, telepítés, biztosítás)", "Építészek, design stúdiók és az építészettel dolgozó művészek, egyénileg vagy csoportban; nemzetközi pályázók is", "Artelier Art Consultancy / The St. Regis Venice", "https://www.artelier.com/st-regis-open-call", "Ideiglenes (pop-up) installáció a szállodában, 2027. május–november, a Velencei Építészeti Biennále idején. A 7500 EUR-ból kell kijönnie mindennek (a honoráriumot is beleértve). Nevezési díjat a gyűjtőoldal nem említ."],
+[61, "ortung 15 – nemzetközi művészeti díj és kiállítás „Im Zeichen des Goldes”, Schwabach (Németország)", "2027-01-11", "Nemzetközi / EU", "Nyitott", "Új", "20 kiválasztott résztvevő egyenként 1000 EUR költségtérítést kap; 1. díj 6000 EUR, 2. díj 3000 EUR + 3 közönségdíj (3000/2000/1000 EUR)", "Bárki, bármely állampolgárság, kor és lakóhely; szobrászat, installáció, festészet, grafika, textil, videó is", "Schwabach Város Kulturális Hivatala (Kulturamt)", "https://www.vhs.schwabach.de/ortung-15/", "Ingyenes nevezés. Kétéves biennálé; a kiállítás 2027 augusztusában, téma: arany (Schwabach az aranyverés városa). Zsűriválasz 2027 febr., a koncepció 2027.04.05-ig. A kiírás NÉMET és angol, a portál űrlapja német. Kérdés: kulturamt@schwabach.de."],
+[62, "Fotografia Europea 2027 – open call (Reggio Emilia, Olaszország)", "2027-01-15", "Nemzetközi / EU", "Nyitott", "Új", "3000 EUR a kiállítás elkészítésére + bemutatás a 2027-es fesztivál hivatalos programjában (2027.04.22–06.06.)", "Európában született vagy Európában élő fotósok, kurátorok, kollektívák, kortól függetlenül", "Fotografia Europea (Fondazione Palazzo Magnani)", "https://www.fotografiaeuropea.it/fe2027-open-call/", "FOTÓ. Nevezési díj: 25 EUR. Téma: „Learning From Others”. 10 kép (összesen max. 10 MB) + projektleírás. Eredmény 2027. február közepéig."],
+[63, "Istanbul Photo Awards 2027 – nemzetközi sajtófotó-pályázat (Törökország)", "2027-01-28", "Nemzetközi / EU", "Nyitott", "Új", "Összesen 58 000 USD: az év fotója 6000 USD; kategóriánként 3000 / 1500 / 1000 USD", "Hivatásos hír- és dokumentarista fotósok világszerte", "Anadolu Ajansı (Anadolu Agency)", "https://istanbulphotoawards.com/", "FOTÓ. Ingyenes nevezés. 10 kategória (egyedi kép és sorozat): hír, sport, természet és környezet, portré, mindennapi élet. Elsősorban sajtófotósoknak; a jogosultsági részleteket a kiírónál ellenőrizd."],
+[64, "Kunst vor Ort 2027 – maradandó köztéri mű a mühlheimi Bürgerparkba (Offenbach járás, Németország)", "2027-01-29", "Nemzetközi / EU", "Nyitott", "Új", "Kb. 20 000 EUR teljes keret (honorárium, anyag, telepítés, utazás) – a gyűjtőoldal (artcurator) szerint, a kiírás PDF-jében ellenőrizd", "Képzett hivatásos művészek; nemzetiségi/lakóhelyi korlátot a kiíró oldala nem említ", "Kreis Offenbach (Förderung des Ehrenamtes, Sport und Kultur)", "https://www.kreis-offenbach.de/Kunst-vor-Ort/", "Ingyenes nevezés. Mottó: „Mühlheim begegnet sich”; kb. 180 m²-es zöldsziget a parkban, a mű a helyszínen, a lakosok bevonásával készül. A kiírás NÉMET nyelvű. Beadás: kultur@kreis-offenbach.de."],
+[65, "COEXISTENCE 2027 – közösségi művészrezidencia, Casa Colì (Nápoly mellett, Olaszország)", "2027-01-30", "Nemzetközi / EU", "Nyitott", "Új", "Szállás, ellátás és minden eszköz használata benne van a hozzájárulásban", "18 év feletti művészek bármely ágból és országból; nem kell előre megírt projekt vagy portfólió", "Casa Colì", "https://casacolicoliving.com/coexistence", "A MŰVÉSZ FIZET (szolidaritási alapon): heti 0 EUR (ösztöndíj) / 200 EUR (kedvezményes) / 300 EUR (javasolt), min. 2 hét. Jelentkezési díj nincs. 2027.02.20–05.30., hét kéthetes ciklusban. Az első határidő 2027.01.30., utána a helyek betöltéséig. Alap angoltudás kell."],
+[66, "Hong Kong Photobook Dummy Award 2027 – fotókönyv-dummy díj", "2027-01-31", "Nemzetközi / EU", "Nyitott", "Új", "Első díj: max. 20 000 HKD támogatás nemzetközi fotókönyvfesztivál-részvételre vagy kiadásra; a döntősök kiállítása a 2027-es fesztiválon", "Fotósok, művészek, tervezők világszerte, kor- és nemzetiségi korlát nélkül; a dummy 2024.01.01. után készült", "Hong Kong Photobook Festival", "https://hkphotobookfest.org/?p=2279", "FOTÓ. Ingyenes nevezés, de a fizikai dummyt postán kell eljuttatni Hongkongba, 2027.01.31. 18:00 (hongkongi idő) BEÉRKEZÉSSEL – számolj a postai idővel és költséggel. Bármely nyelvű könyv beküldhető. Eredmény 2027 májusában."],
+[67, "Martinsons Award 2027 – 6. Lett Kerámia Biennálé nemzetközi zsűrizett kiállítása (Daugavpils, Lettország)", "2027-04-30", "Nemzetközi / EU", "Nyitott", "Új", "Arany/ezüst díjak és részvétel a Rothko Múzeum nemzetközi kiállításán (a díjazás a szabályzatban)", "Egyéni művészek és csoportok; korábbi körökben kor- és nemzetiségi korlát nem volt", "Latvian Centre for Contemporary Ceramics / Rothko Múzeum", "https://www.ceramicslatvia.com/martinsons-award-2027", "A jelentkezési űrlap már él; a határidő a Ceramics Now 2027-es naptárából származik (a 2025-ös kör határideje is ápr. 30. volt). Nevezési díjat és a teljes szabályzatot a kiíró Regulations oldalán ellenőrizd. A korábbi körökben min. 25 cm-es méret kellett legalább egy irányban."],
+[68, "Pollock-Krasner Foundation – egyéni alkotói támogatás (USA, nemzetközi)", null, "Nemzetközi / EU", "Folyamatos", "Új", "Kötetlen felhasználású támogatás (új mű, anyag, műteremdíj, megélhetés); a gyűjtőoldalak szerint max. 50 000 USD", "Hivatásos festők, szobrászok, papíralapú munkákkal dolgozó művészek aktív kiállítási múlttal; diákok nem", "The Pollock-Krasner Foundation", "https://www.pkf.org/grants/grant-for-artists/", "Folyamatos beadás egész évben, nevezési díj nincs. Az elbírálás 9–12 hónap is lehet. A nemzetközi jogosultságot a kiíró oldala nem írja ki külön, de a program hagyományosan világszerte nyitott. Angol nyelvű jelentkezés."],
+[69, "Palazzo Monti Residency – egyhónapos művészrezidencia, Brescia (Olaszország)", "2026-12-30", "Nemzetközi / EU", "Nyitott", "Új", "Saját hálószoba és műterem, rezsi, alap gyártási anyagok, részvétel a helyi eseményeken", "Bármilyen művész, nemzetiségi korlát nélkül", "Palazzo Monti", "https://resartis.org/open-call/palazzo-monti-residency/", "Jelentkezési díj 25 EUR. AZ UTAZÁST, AZ ÉTKEZÉST ÉS A MŰVEK VISSZASZÁLLÍTÁSÁT A MŰVÉSZ FIZETI. Egy, a rezidencia alatt készült művet a Palazzo közgyűjteményének kell adományoznod. Időszak: 2027. március–május, egy hónap egyeztetés szerint. Visszajelzés 2027.01.15-ig; következő kör 2027.03.30. A link a Res Artis gyűjtőoldalra mutat; a kiíró oldala: palazzomonti.org, kérdés: sole@palazzomonti.org."],
+[70, "BIALE 2027 – 3. Alentejói Nemzetközi Biennálé, open call (Estremoz és környéke, Portugália)", "2026-12-31", "Nemzetközi / EU", "Nyitott", "Új", "Kiállítási részvétel a biennálén (2027.03.12–09.10., Estremoz, Évora, Ponte de Sor, Portalegre); rezidenciák és workshopok is", "Bármely nemzetiségű művészek, országkorlátozás nélkül", "ARTMOZ Associação Cultural (Estremoz)", "https://biale.pt/open-call/", "Téma: EcoCultura – „Művészet, környezet és vidékiség”; a művek az Alentejo tájához, közösségeihez kapcsolódjanak. Kizárólag online jelentkezés a kiíró platformján (regisztráció kell). Estremoz a portugál márványvidék központja – kőszobrásznak különösen érdekes. Az Évora 2027 Európa Kulturális Fővárosa program része. Nevezési díjat és a kiállítás költségviselését (szállítás!) a felhívásban ellenőrizd; a portugál sajtó szerint a határidő 2026.12.31. PORTUGÁL/angol nyelv."],
+[71, "13. Eurostars Madrid Tower Photography Award – fotópályázat (Madrid, Spanyolország)", "2027-01-25", "Nemzetközi / EU", "Nyitott", "Új", "Fődíj 5000 EUR + trófea; Hotusa-díj 3000 EUR; 8 különdíjasnak trófea és egy szállodai éjszaka", "18 év felettiek, nemzetiségi korlát nélkül", "Eurostars Hotel Company (Hotusa Group)", "http://www.eurostarshotels.co.uk/eurostars-madrid-tower/photography-prize.html", "FOTÓ. Ingyenes nevezés. Téma: Madrid homlokzatai – épülethomlokzat-, építészeti fotó (épületszobrászati részletek is). A feltételek a gyűjtőoldal (Photo Contest Deadlines) szerint; a kiírónál ellenőrizd."],
+[72, "XXV. „…Csak tiszta forrásból” – fotópályázat (MAFOSZ V2027/01)", "2027-01-15", "Díj / kiállítás", "Nyitott", "Új", "Díjazás a kiírásban", "Fotósok (a feltételek a kiírásban)", "MAFOSZ-minősített hazai fotópályázat", "https://mafosz-contest.hu", "FOTÓ. A MAFOSZ aktuális pályázatai között szerepel (V2027/01), határidő 2027.01.15. A szervezőt, a témát, a nevezési díjat és a díjakat a mafosz-contest.hu oldalon ellenőrizd."],
+[73, "„70-660 évfordulók” – PTE-MFK fotópályázat 2027 (MAFOSZ V2027/02)", "2027-03-01", "Díj / kiállítás", "Nyitott", "Új", "Díjazás a kiírásban", "Fotósok (a feltételek a kiírásban)", "PTE-MFK (Pécsi Tudományegyetem Műszaki és Informatikai Kar), MAFOSZ-minősítéssel", "https://www.mafosz.hu/38-fotopalyazatok/384-aktualis-fotopalyazatok.html", "FOTÓ. A link a MAFOSZ aktuális pályázatainak listájára mutat, mert saját kiírás-link ott nem szerepel; a téma évfordulókhoz kapcsolódik. A szervezőt és a feltételeket a kiírásban ellenőrizd."],
+[74, "Leopold Bloom Képzőművészeti Díj 2027", null, "Díj / kiállítás", "Várható", "Új", "6000 EUR egy külföldi kiállítás megvalósítására; a döntősök közös kiállítása Budapesten", "Magyarországon dolgozó kortárs képzőművészek, egy nemzetközi kiállítási tervvel", "Leopold Bloom Art Foundation (Mary McLoughlin és John Ward)", "https://www.leopoldbloomaward.thewst.com/palyazat", "Kétévente meghirdetett díj; a 2025-ös kör lezárult (a döntősök kiállítása a Kiscelli Múzeumban volt, 2025 szeptemberében). A 2027-es felhívás még nem jelent meg; a link a 2025-ös kiírásra mutat, ott látod a feltételeket. Nemzetközi zsűri. Ha megjelenik az új kör, a reggeli keresés kitölti a határidőt."],
+[75, "Velencei Képzőművészeti Biennále 2028 – Magyar Pavilon pályázat", null, "Díj / kiállítás", "Várható", "Új", "A magyar nemzeti pavilon kiállításának megvalósítása (a keretet a kiírás adja meg)", "Kurátor és művész(ek) közösen pályáznak; a felhívás nyílt", "Ludwig Múzeum – Kortárs Művészeti Múzeum (a Velencei Biennále nemzeti biztosa)", "https://www.ludwigmuseum.hu", "A Ludwig Múzeum írja ki a velencei magyar pavilon pályázatait (a képzőművészeti és az építészeti biennáléra felváltva). A 2027-es építészeti biennále kurátori pályázata 2026 tavaszán lezárult; a 2028-as képzőművészeti biennále felhívása várhatóan 2027-ben jelenik meg, a pontos időpontot a Ludwig Múzeum oldalán figyeld. A pályázatot jellemzően kurátor adja be a kiválasztott művésszel."],
+[76, "Esterházy Art Award 2027", null, "Díj / kiállítás", "Várható", "Új", "Korábban három, egyenként 5000 EUR-s díj; a döntősök kiállítása a Ludwig Múzeumban, a díjazottaké a kismartoni Esterházy-kastélyban", "Fiatal, művészeti tanulmányokkal rendelkező magyar képzőművészek", "Esterházy Privatstiftung (Kismarton) és a Ludwig Múzeum", "https://www.ludwigmuseum.hu/en/node/29637", "Kétévente meghirdetett díj; a 2025-ös kör lezárult (kiállítás 2025 nyarán a Ludwig Múzeumban). A 2027-es felhívás még nem jelent meg; a 2025-öst 2024 októberében, a 2023-ast 2023 februárjában hirdették meg. FIGYELEM: a díj eddig a festészetre és a festészethez kapcsolódó térbeli installációkra szólt, szobrászként csak ilyen munkával indulhatsz. A link a 2025-ös kiállítás oldalára mutat."],
+[77, "XXVI. Országos Érembiennálé, Sopron 2027", null, "Díj / kiállítás", "Várható", "Új", "Ferenczy Béni-nagydíj és további díjak (pl. a Magyar Pénzverő Berán Lajos-díja), kiállítás a soproni Lábasházban", "Hazai érem- és kisplasztika-alkotók, szobrászok", "Soproni Múzeum / Magyar Éremművészeti Társaság", "https://trademagazin.hu/en/bezsebelte-a-penzvero-dijat-a-soproni-egyetem-formatervezo-hallgatoja", "Kétévente rendezett országos érem- és kisplasztika-kiállítás; a XXV. 2025 szeptemberében nyílt Sopronban. A 2027-es felhívás várhatóan 2027 tavaszán jelenik meg. A link egy 2025-ös beszámolóra mutat, mert hivatalos felhívást még nem találtam; ha megjelenik, a reggeli keresés kicseréli."],
+[78, "73. Vásárhelyi Őszi Tárlat 2027", null, "Díj / kiállítás", "Várható", "Új", "Részvétel az ország legrégebbi kortárs képzőművészeti tárlatán, díjak", "Magyar képzőművészek (festészet, grafika, szobrászat)", "Tornyai János Múzeum, Alföldi Galéria (Hódmezővásárhely)", "https://www.programturizmus.hu/tema-tarlat-program.html", "Évente rendezett tárlat, a 72. 2026. október 4. és december 6. között volt. A 2027-es pályázati felhívás várhatóan 2027 nyarán jelenik meg. A link eseményoldalra mutat, mert hivatalos felhívást még nem találtam."],
+[79, "Káli Art Inn szoborpályázat 2027", null, "Köztéri mű / tervpályázat", "Várható", "Új", "A részleteket a kiírás tartalmazza", "Szobrászok", "Káli Art Inn (Káli-medence)", "https://hargitamegye.ro/wp-content/uploads/2026/01/Kulturalis_Palyazatfigyelo_2026_5.pdf", "A 2026-os szoborpályázat 2026 januárjában jelent meg (a Hargita Megyei Tanács pályázati figyelőjében is); ha évente ismétlődik, a 2027-es kör 2027 elején várható. A link a 2026-os kört felsoroló összefoglalóra mutat; a pontos feltételeket a kiírónál ellenőrizd."]
+],
+biz:[
+[2, "DIMOP Plusz-1.2.3/A-24 – KKV-k digitalizációja", "2027-06-30", "Uniós forrású pályázat", "Nyitott", "Új", "3–20 M Ft, hitel + vissza nem térítendő rész", "Mikro-, kis- és középvállalkozások", "Széchenyi Terv Plusz", "https://www.otpbank.hu/portal/hu/mfb-pont-plusz/dimop-plusz-1-2-3-a-24", "Ellenőrizd, hogy átalányadózó egyéni vállalkozóként jogosult vagy-e (lezárt üzleti év, létszám)."],
+[3, "NKA Épített Örökség – műemlék-helyreállítás és restaurálás támogatása", "2027-01-06", "Megrendelés-lehetőség", "Nyitott", "Új", "Max. 8 M Ft műemlékenként, legfeljebb 50% (100 M Ft keret)", "A műemlék tulajdonosa pályázik; a restaurálást, kőfaragást egyéni vállalkozóként te végezheted", "Nemzeti Kulturális Alap", "https://pafi.hu/p/az-epitett-orokseg-kollegiuma-nyilt-palyazati-felhivasa-3", "Nem te pályázol, de megrendelést hozhat: keresd meg most a műemlék-tulajdonosokat (egyházak, önkormányzatok, magánszemélyek), hogy a beadott költségvetésben veled számoljanak. A munkák 2027-ben valósulnak meg."],
+[4, "Egri vár – Tömlöcbástya és Földbástya felújítása", "2027-01-22", "Közbeszerzés", "Nyitott", "Új", "Kb. 1000 m²-es műemléki falazat helyreállítása, 1 Mrd Ft állami forrásból", "Fővállalkozó építőipari cég; kőfaragó/épületszobrász alvállalkozóként kapcsolódhat be", "Eger Megyei Jogú Város Önkormányzata", "https://magyarepitok.hu/mi-epul/2026/12/kozel-otszaz-eves-epuletek-kerultek-eletveszelyes-allapotba-halaszthatatlan-felujitas-indul-egerben", "Egyéni vállalkozóként fővállalkozó nem leszel, de a pályázó kivitelezőknek kellhet kőfaragó/kőszobrász alvállalkozó. A határidőt az EKR-ben ellenőrizd."],
+[5, "SME Fund – EU támogatás védjegyre, formatervezési mintára, kézműves földrajzi árujelzőre", "", "Uniós forrású pályázat", "Várható", "Új", "Utalvány: a költségek egy részét visszatérítik, kézműves földrajzi árujelzőre max. 2000 EUR (50%)", "Uniós kkv-k, egyéni vállalkozók is", "EUIPO", "https://www.euipo.europa.eu/en/discover-ip/sme-fund", "A 2026-os kör lezárult. Az új kör általában február elején nyílik, érkezési sorrendben bírálnak."],
+[6, "GINOP Plusz-2.1.3-24 – KKV-k innovációs képességének támogatása (4. szakasz)", "2027-02-02", "Uniós forrású pályázat", "Nyitott", "Új", "30–100 M Ft vissza nem térítendő, legfeljebb 70%", "Budapesten kívüli mikro- és kisvállalkozások, legalább 1 lezárt üzleti év és legalább 3 fő átlaglétszám", "Nemzeti Fejlesztési Központ (Széchenyi Terv Plusz)", "https://nkfih.gov.hu/palyazoknak/aktualis-felhivasok/szechenyi-terv-plusz/kkv-innovacios-kepessegeinek-tamogatasa-ginop-plusz-213-24/palyazati-felhivas", "3D: 3D nyomtató, 3D szkenner és mérnöki szoftver is beépíthető. Egyedül dolgozva nem vagy jogosult (min. 3 fő). 4. szakasz: 2026.12.01–2027.02.02., 5. szakasz: 2027.04.02–05.04."],
+[7, "MFB uniós forrású vállalkozásfinanszírozási programok 2027", "", "Uniós forrású pályázat", "Várható", "Új", "Kb. 1,1 Mrd EUR vállalkozásfinanszírozásra (kedvezményes hitel, tőke)", "Vállalkozások, várhatóan kkv-k is", "Magyar Fejlesztési Bank", "https://www.economx.hu/magyar-gazdasag/magyar-fejlesztesi-bank-unios-forrasok-tokemeles-kapitany-istvan/", "2027 tavaszára várható. Főleg kedvezményes hitel."],
+[8, "Szellemi alkotások hazai és nemzetközi védelmének támogatása (2025-1.1.1-IPARJOG)", "2026-12-18", "Hazai vállalkozói pályázat", "Nyitott", "Új", "Legfeljebb 7,5 M Ft (pl. védjegy-, formatervezésiminta-bejelentés díjaira)", "Vállalkozások, egyéni vállalkozók is", "NKFI Hivatal", "https://jogosult.hu/palyazat/2025-1-1-1-iparjog/", "Ha saját szoborsorozatodat, terméked formáját vagy márkanevedet védeni szeretnéd. Gyorsan lejár!"],
+[9, "LEADER – Turisztikai szolgáltatások fenntartható fejlesztése (KAP-RD57-057-3-25)", "2026-12-16", "Uniós forrású pályázat", "Nyitott", "Új", "1–9 M Ft", "Vállalkozások és gazdálkodók az adott LEADER-terület településein", "LEADER helyi akciócsoport", "https://jogosult.hu/palyazat/kap-rd57-057-3-25/", "Csak az adott akciócsoport területén élő/működő pályázhat – ellenőrizd a településlistát."],
+[10, "LEADER – Helyi energiahatékonysági és fenntarthatósági fejlesztések (KAP-RD57-060-2-26)", "2026-12-16", "Uniós forrású pályázat", "Nyitott", "Új", "2–7 M Ft", "Vállalkozások és gazdálkodók az adott LEADER-terület településein", "LEADER helyi akciócsoport", "https://jogosult.hu/palyazat/kap-rd57-060-2-26/", "Műhely energetikai fejlesztésére (napelem, szigetelés) is jó lehet. Csak az adott akciócsoport területén."],
+[11, "Kamarai Válságkezelési Pályázat 2026 (Csongrád-Csanádi Kamara)", "2026-12-31", "Hazai vállalkozói pályázat", "Nyitott", "Új", "Legfeljebb 2 M Ft vissza nem térítendő", "Csongrád-Csanád vármegyei vállalkozások", "Csongrád-Csanádi Kereskedelmi és Iparkamara", "https://jogosult.hu/palyazat/cskik-valsagkezeles-2026/", "Csak ha Csongrád-Csanád vármegyében működsz. Más kamarák is hirdetnek hasonlót – kérdezd a saját területi kamarádat."],
+[12, "LEADER – Vállalkozásfejlesztés támogatása (KAP-RD57-080-2-25)", "", "Uniós forrású pályázat", "Várható", "Új", "1–10 M Ft", "Vállalkozások és gazdálkodók az adott LEADER-terület településein", "LEADER helyi akciócsoport", "https://jogosult.hu/palyazat/kap-rd57-080-2-25/", "3D: eszközbeszerzésként 3D nyomtató/szkenner is beleférhet. Nyílik: 2026.12.16. Eszközbeszerzésre, műhelyfejlesztésre alkalmas lehet."],
+[13, "LEADER – Helyi turisztikai kínálat és szolgáltatások fejlesztése (KAP-RD57-026-4-26)", "", "Uniós forrású pályázat", "Várható", "Új", "1–5 M Ft", "Vállalkozások az adott LEADER-terület településein", "LEADER helyi akciócsoport", "https://jogosult.hu/palyazat/kap-rd57-026-4-26/", "Nyílik: 2027.01.14. Pl. látogatható műhely, alkotótábor, bemutató programok."],
+[14, "LEADER – Vidéki gazdasági fejlesztések a Mórahalmi járásban (KAP-RD57-045-2-25)", "", "Uniós forrású pályázat", "Várható", "Új", "71,82 M Ft teljes keret", "Vállalkozások a Mórahalmi járásban", "LEADER helyi akciócsoport", "https://jogosult.hu/palyazat/kap-rd57-045-2-25/", "Nyílik: 2027.02.04. Csak a Mórahalmi járásban."],
+[15, "LEADER – Mikrovállalkozások és őstermelők helyi termékeinek fejlesztése (KAP-RD57-056-4-25)", "", "Uniós forrású pályázat", "Várható", "Új", "2–15 M Ft", "Mikrovállalkozások, őstermelők az adott LEADER-területen", "LEADER helyi akciócsoport", "https://jogosult.hu/palyazat/kap-rd57-056-4-25/", "Nyílik: 2027.02.04. Kézműves helyi termékre is alkalmazható lehet."],
+[16, "LEADER – Helyi termékek piacra jutásának támogatása (KAP-RD57-072-4-26)", "", "Uniós forrású pályázat", "Várható", "Új", "0,2–3 M Ft", "Vállalkozások és gazdálkodók az adott LEADER-területen", "LEADER helyi akciócsoport", "https://jogosult.hu/palyazat/kap-rd57-072-4-26/", "Nyílik: 2027.04.08. Vásári megjelenés, marketing, értékesítés támogatására."],
+[17, "LEADER – Helyi vállalkozások fejlesztésének támogatása (KAP-RD57-023-2-26)", "", "Uniós forrású pályázat", "Várható", "Új", "3–15 M Ft", "Vállalkozások és gazdálkodók az adott LEADER-területen", "LEADER helyi akciócsoport", "https://jogosult.hu/palyazat/kap-rd57-023-2-26/", "3D: eszköz-, gépbeszerzésként 3D nyomtató/szkenner is beleférhet. Nyílik: 2027.04.15."],
+[18, "LEADER – Turisztikai vonzerő fejlesztés támogatása (KAP-RD57-056-2-26)", "", "Uniós forrású pályázat", "Várható", "Új", "Legalább 5 M Ft", "Vállalkozások az adott LEADER-területen", "LEADER helyi akciócsoport", "https://jogosult.hu/palyazat/kap-rd57-056-2-26/", "Nyílik: 2027.04.22."],
+[19, "Ganz Ábrahám KKV Technológia Plusz Hitelprogram (GINOP Plusz-1.4.3-24)", "", "Uniós forrású pályázat", "Nyitott", "Új", "Legfeljebb 250 M Ft kamatmentes hitel", "Kkv-k, egyéni vállalkozók is", "MFB Zrt. (Széchenyi Terv Plusz)", "https://www.palyazas.hu/palyazatok/ginop-plusz-1-4-3-24", "3D: kifejezetten használható 3D szkenner és 3D nyomtató beszerzésére (10% önerő, 90% kamatmentes hitel). HITEL. Folyamatos beadás a keret kimerüléséig; Budapestre a GINOP Plusz-1.4.4-24 vonatkozik."],
+[20, "KEHOP Plusz-4.1.6-25 – Vállalkozások energiahatékonysági hitelprogramja", "", "Uniós forrású pályázat", "Nyitott", "Új", "Legfeljebb 500 M Ft", "Mikro-, kis- és középvállalkozások", "MFB Zrt. (Széchenyi Terv Plusz)", "https://www.palyazas.hu/palyazatok/kehop-plusz-4-1-6-25", "HITEL. Műhely, telephely energetikai korszerűsítésére."],
+[21, "Józsefváros – Megújuló házak társasházi támogatások 2026/2027", "2027-01-31", "Megrendelés-lehetőség", "Nyitott", "Új", "Társasház-felújítási önkormányzati támogatás", "Józsefvárosi társasházak pályáznak; a homlokzati, díszítőelem- és kőmunkát te végezheted", "Budapest VIII. kerület Józsefvárosi Önkormányzat", "https://jozsefvaros.hu/otthon/hirdetotabla/palyazat/megujulo-hazak-tarsashazi-tamogatasok-2026-2027-palyazati-kiirasa/", "Nem te pályázol, de megrendelést hozhat. Keresd meg a kerületi közös képviselőket."],
+[22, "Ganz Ábrahám KKV Technológia Budapest Plusz Hitelprogram (GINOP Plusz-1.4.4-24)", "2027-06-30", "Uniós forrású pályázat", "Nyitott", "Új", "5–250 M Ft kamatmentes hitel, a költségek legfeljebb 90%-a", "Budapesti kkv-k, egyéni vállalkozó is jogosult", "MFB Zrt. (Széchenyi Terv Plusz)", "https://www.palyazas.hu/palyazatok/ginop-plusz-1-4-4-24", "3D: 3D nyomtató/szkenner beszerzése várhatóan elszámolható. HITEL. Budapesti székhely/telephely kell. Min. 10% önerő, lezárt üzleti év kell. MFB Ponton keresztül."],
+[23, "Igazságos Átmenet Alap (JTF) KKV Hitelprogram – Baranya, Borsod-Abaúj-Zemplén, Heves (KEHOP Plusz-5.1.0-26)", "", "Uniós forrású pályázat", "Várható", "Új", "5–500 M Ft, 0% kamatú hitel, ebből legfeljebb 50% vissza nem térítendő", "Kkv-k, Baranya, BAZ vagy Heves vármegyei telephelyen", "MFB Zrt. (Széchenyi Terv Plusz)", "https://www.palyazas.hu/palyazatok/kehop-plusz-5-1-0-26", "HITEL (részben vissza nem térítendő). Nyílik: 2027.02.01., beadás 2027.10.31-ig vagy a keret kimerüléséig."],
+[24, "Wekerle Plusz Társasházi és Panel Program – energetikai felújítás", "", "Megrendelés-lehetőség", "Várható", "Új", "Hagyományos építésű társasháznál lakásonként max. 5 M Ft", "Társasházak pályáznak; a homlokzati kő- és díszítőelem-munkát alvállalkozóként végezheted", "Magyar Kormány (Wekerle Plusz program)", "https://njt.jog.gov.hu/jogszabaly/2026-1359-30-22", "Nem te pályázol, de megrendelést hozhat. Indulás 2027 márciusában várható. Teendő: közös képviselők, társasházkezelők, homlokzatfelújító generálkivitelezők megkeresése."],
+[25, "XIII. kerület – kamatmentes társasház-felújítási támogatás 2026", "", "Megrendelés-lehetőség", "Folyamatos", "Új", "Lakásonként 140–200 ezer Ft kamatmentes kölcsön, max. 15 M Ft pályázatonként", "XIII. kerületi társasházak pályáznak", "Budapest XIII. kerületi Önkormányzat", "https://kozszolgaltato.bp13.hu/wp-content/uploads/2026/01/Palyazati_kiiras_kamatmentes_2026.pdf", "Nem te pályázol. Homlokzatfelújítás kifejezetten támogatható. Folyamatosan beadható."],
+[26, "Józsefváros – épületbiztonsági támogatás társasházaknak (életveszély elhárítása)", "", "Megrendelés-lehetőség", "Folyamatos", "Új", "Önkormányzati támogatás életveszély elhárítására", "Józsefvárosi társasházak pályáznak", "Budapest VIII. kerület Józsefvárosi Önkormányzat", "https://jozsefvaros.hu/otthon/hirdetotabla/palyazat/tamogatas-iranti-kerelem-benyujtasa-eletveszely-elharitasa-erdekeben/", "Nem te pályázol. Régi bérházaknál jellemzően a leváló homlokzati díszek, párkányok biztosítását, helyreállítását jelenti."],
+[27, "Széchenyi Kártya Program MAX+ – folyószámla-, beruházási, mikro- és likviditási hitelek", "", "Hazai vállalkozói pályázat", "Folyamatos", "Új", "1–500 M Ft, államilag támogatott, fix kamat (beruházási hitel 3%, zöld beruházási hitel 1,5%)", "Kkv-k, egyéni vállalkozók is; a Mikrohitel MAX+ induló vállalkozásnak is", "KAVOSZ / MKIK, VOSZ", "https://www.kavosz.hu", "3D: gép-, eszközbeszerzésre (3D nyomtató, szkenner, CNC) is felhasználható. HITEL. Folyamatosan igényelhető."]
+],
+con:[
+[2, "Fenstherm Kontakt Kft.", "Fővállalkozó", "Megkeresendő", "Buttler-kastély teljes rekonstrukciója (kb. 1,1 Mrd Ft)", "Erdőtelek", "2026. június", "A cég honlapján / céginformációs oldalon keresd", "https://www.heol.hu/helyi-kozelet/2026/06/erdotelki-buttler-kastely-felujitas-magyar-epitok", "Kastély-rekonstrukció: homlokzati díszítőelemek, kőfaragó és szobrász munkák jöhetnek szóba alvállalkozóként."],
+[3, "Egri vár bástyafelújítás nyertese (még nincs eredmény)", "Fővállalkozó", "Megkeresendő", "Tömlöcbástya és Földbástya felújítása", "Eger", "Eredmény 2027 elején várható", "", "https://magyarepitok.hu/mi-epul/2026/12/kozel-otszaz-eves-epuletek-kerultek-eletveszelyes-allapotba-halaszthatatlan-felujitas-indul-egerben", "Ha kihirdetik a nyertest, a napi frissítés ide írja a cég nevét."],
+[4, "O és R Építőipari Kft.", "Fővállalkozó", "Megkeresendő", "Korábbi: szigetvári vár (Nemzeti Várprogram)", "Szigetvár", "Korábbi projekt", "", "https://nkvphu.com/hirek/995/", "Műemléki fővállalkozói referenciával rendelkező cég."],
+[5, "Mester-Építő Kft.", "Fővállalkozó", "Megkeresendő", "Korábbi: tiszadobi Andrássy-kastély (Nemzeti Kastélyprogram)", "Tiszadob", "Korábbi projekt", "", "http://tiszadob.info/hirek.html", "Műemléki fővállalkozói referenciával rendelkező cég."],
+[6, "Kapitelkő", "Műemlékes kőfaragó / restaurátor cég", "Megkeresendő", "Templomok, kastélyok, várak kőrestaurálása", "", "", "+36 20 483 1109", "https://kapitelko.hu", "Kőelem-pótlás, újrafaragás; nagy munkáknál külső kőfaragót is bevonhat."],
+[7, "Baranyai Műemlék Felújítás", "Műemlékes kőfaragó / restaurátor cég", "Megkeresendő", "Pl. soproni Szent Mihály-templom, Mária-oszlop kőszobrász-restaurátori munkái", "Sopron", "", "A weboldalon (ajánlatkérés)", "https://www.muemlek-felujitas.hu", "Családi műemlékes cég 1979 óta, kőszobrász-munkákkal."],
+[8, "Nova Burkolat Bt.", "Műemlékes kőfaragó / restaurátor cég", "Megkeresendő", "Kőrestaurálás, kőszobrászat, templomfelújítás", "", "", "A weboldalon", "https://korestauralas.com", "Maguk is dolgoztak alvállalkozóként – érdemes megkérdezni, kiknek dolgoznak."],
+[9, "Scabello Ipari és Szolgáltató Bt.", "Fővállalkozó", "Megkeresendő", "Színházi díszletek átalakítása 2025–2027 (Budapesti Operettszínház)", "Budapest", "2026. április (közbeszerzési eredmény)", "A cég honlapján / céginformációs oldalon keresd", "https://ted.europa.eu/en/notice/-/detail/267096-2026", "Díszletgyártó nyertes: szobrászi díszletelemekhez alvállalkozót kereshetnek."],
+[10, "FUTIZO Kft.", "Fővállalkozó", "Megkeresendő", "Gyulai Kishíd (1802, klasszicista műemlék híd) helyreállítása, kb. 5,2 m³ kő újrafaragása", "Gyula", "2026. szeptember (a pályázat nyertese)", "A cég honlapján / céginformációs oldalon keresd", "https://magyarepitok.hu/mi-epul/2026/09/restauratori-igenyesseggel-mentik-meg-gyula-egyik-legfontosabb-muemleket", "A hiányzó mellvéd- és parapetelemek újrafaragásához kőfaragó alvállalkozót kereshetnek."],
+[11, "Salisbury Régészeti Kft.", "Fővállalkozó", "Megkeresendő", "Pálos templomrom részleges rekonstrukciója és kolostorszárny állagvédelme, kb. 259,8 M Ft", "Aggteleki Nemzeti Park területe", "2026. augusztus (kivitelezés indul)", "A cég honlapján / céginformációs oldalon keresd", "https://magyarepitok.hu/mi-epul/2026/08/ujjaelesztik-hazank-legfontosabb-palos-muemlekenek-eredeti-terelmenyet", "Kő- és műkőszerkezetek, helyi kőanyagos falazás: kőfaragói munka lehet."],
+[12, "DVM Group Kft.", "Fővállalkozó", "Megkeresendő", "The St. Regis Hotel Budapest rekonstrukciója: homlokzati vakolatdíszek és szobrok helyreállítása (Építőipari Nívódíj 2026)", "Budapest", "2026. december (Nívódíj)", "A cég honlapján / céginformációs oldalon keresd", "https://magyarepitok.hu/iparagi-hirek/2026/12/epites-a-legmagasabb-szinten-bemutatjuk-az-epitoipari-nivodij-idei-gyozteseit", "Díszítőszobrászati referenciájuk van, nagy budapesti homlokzat-helyreállításoknál érdemes jelentkezni náluk."],
+[13, "Pap Lajos Kőfaragó Kft.", "Műemlékes kőfaragó / restaurátor cég", "Megkeresendő", "Az Építőipari Nívódíj 2026 egyik díjazott projektjének kőfaragó alvállalkozója", "Szentendre", "2026. december (Nívódíj)", "A cég honlapján / céginformációs oldalon keresd", "https://magyarepitok.hu/iparagi-hirek/2026/12/epites-a-legmagasabb-szinten-bemutatjuk-az-epitoipari-nivodij-idei-gyozteseit", "Díjnyertes kőfaragó cég; nagy munkáknál külső kőfaragót, kőszobrászt is bevonhat."],
+[14, "Palace Invest Építő Kft.", "Fővállalkozó", "Megkeresendő", "Az Építőipari Nívódíj 2026 egyik díjazott projektjének generálkivitelezője", "Üröm", "2026. december (Nívódíj)", "A cég honlapján / céginformációs oldalon keresd", "https://magyarepitok.hu/iparagi-hirek/2026/12/epites-a-legmagasabb-szinten-bemutatjuk-az-epitoipari-nivodij-idei-gyozteseit", "Kőfaragó alvállalkozóval dolgozó generálkivitelező."],
+[15, "TÉR Generál Kft.", "Fővállalkozó", "Megkeresendő", "Műemléki referenciák, pl. Felhő utcai templom süttői mészkő homlokzata", "Budapest", "Korábbi projektek", "A cég honlapján", "http://tergeneral.hu/index.php/muemlek-reflista", "Műemléki és kőhomlokzati referenciákkal rendelkező kivitelező."]
+]};
+
+// Tartalék forráslista (2026.12.13.): [név, mit figyel, link, terület]
+const SRC=[
+["Nemzeti Kulturális Alap", "Hazai állami alkotói és projekttámogatások", "https://nka.hu", "Művészeti"],
+["pafi.hu – Művészet", "Hazai és külföldi művészeti felhívások gyűjtője", "https://pafi.hu/palyazatok/muveszet", "Művészeti"],
+["PályázatMenedzser – képzőművészet", "Képzőművészeti pályázatok gyűjtője", "https://palyazatmenedzser.hu/cimke/kepzomuveszeti-palyazatok/", "Művészeti"],
+["palyazatok.org", "Hazai pályázatok összefoglalói", "https://palyazatok.org", "Mindkettő"],
+["Magyar Képzőművészeti Egyetem – pályázatok", "Tervpályázatok, nemzetközi versenyek", "https://mke.hu/palyazatok/index.php", "Művészeti"],
+["PTE Művészeti Kar – pályázatok", "Ösztöndíjak, képzőművészeti pályázatok", "https://art.pte.hu/hu/hirek/palyazatok", "Művészeti"],
+["MMA Művészeti Ösztöndíjprogram", "Hároméves művészeti ösztöndíj", "https://osztondij.mma-mmki.hu", "Művészeti"],
+["tranzit.hu", "Régiós rezidenciák és ösztöndíjak", "https://hu.tranzit.org", "Művészeti"],
+["On the Move", "Nemzetközi mobilitási és rezidencia-felhívások", "https://on-the-move.org", "Művészeti"],
+["Culture Moves Europe", "EU-s mobilitási támogatás művészeknek", "https://www.goethe.de/culturemoveseurope", "Művészeti"],
+["Kreatív Európa", "EU-s kulturális pályázatok", "https://culture.ec.europa.eu/creative-europe", "Művészeti"],
+["EU Funding & Tenders Portal", "Összes uniós pályázat és felhívás", "https://ec.europa.eu/info/funding-tenders/opportunities/portal", "Mindkettő"],
+["palyazat.gov.hu", "Széchenyi Terv Plusz vállalkozói pályázatok", "https://www.palyazat.gov.hu", "Vállalkozói"],
+["BKIK pályázati étlap", "Vállalkozói pályázatok havi összefoglalója", "https://bkik.hu", "Vállalkozói"],
+["Elektronikus Közbeszerzési Rendszer (EKR)", "Hazai közbeszerzések (keresőszavak: műalkotás, szobor, képzőművészeti, köztéri)", "https://ekr.gov.hu", "Vállalkozói"],
+["TED – uniós közbeszerzések", "Magyarországi tenderek, CPV 92311000 (műalkotások) és 92310000 (művészi alkotás)", "https://ted.europa.eu", "Vállalkozói"],
+["Közbeszerzési Hatóság", "Közbeszerzési Értesítő", "https://www.kozbeszerzes.hu", "Vállalkozói"],
+["TED – műemléki építési munkák", "Magyarországi tenderek, CPV 45212314 (műemlékek építési munkái): kőfaragói/épületszobrászi alvállalkozói lehetőség", "https://ted.europa.eu", "Vállalkozói"],
+["Magyar Építők – Mi épül?", "Induló műemlék-felújítások, kivitelezői tenderek (alvállalkozói lehetőség)", "https://magyarepitok.hu/mi-epul", "Vállalkozói"],
+["NKA Épített Örökség Kollégiuma", "Műemlék-helyreállítási pályázatok: a nyertes tulajdonosok restaurátort, kőfaragót keresnek", "https://nka.hu", "Vállalkozói"],
+["Nemzeti Örökség Intézete", "Nemzeti Sírkert, emlékhelyek, síremlékek felújítása", "https://www.nori.gov.hu", "Vállalkozói"],
+["Önkormányzati köztéri műalkotás-pályázatok", "Szobor- és emlékmű-pályázatok; NKA köztéri alkotás-pályázaton az önkormányzatok 3 művész tervével pályáznak", "https://pafi.hu/palyazatok/muveszet", "Vállalkozói"],
+["Nemzeti Kulturális Támogatáskezelő", "Csoóri Sándor Alap (népi kézművesség), kormányzati kulturális pályázatok", "https://emet.gov.hu", "Mindkettő"],
+["Hagyományok Háza", "Népi kézműves programok, Csoóri Sándor Program", "https://hagyomanyokhaza.hu", "Vállalkozói"],
+["palyazatok.org – kézműves pályázatok", "Kézműves és iparművészeti pályázatok, versenyek", "https://palyazatok.org/tag/kezmuves-palyazatok/", "Vállalkozói"],
+["Magyar Kereskedelmi és Iparkamara", "Kézműipari pályázatok (pl. Magyar Kézműves Remek), mesterképzés", "https://mkik.hu", "Vállalkozói"],
+["Mesterségek Ünnepe", "Kézműves vásár és bemutató a Budai Várban (jelentkezés kiállítóként)", "https://www.mestersegekunnepe.hu", "Vállalkozói"],
+["EUIPO SME Fund", "Védjegy-, minta- és kézműves földrajzi árujelző-támogatás kkv-knak", "https://www.euipo.europa.eu/en/discover-ip/sme-fund", "Vállalkozói"],
+["MANK Magyar Alkotóművészeti", "Kozma Lajos kézműves iparművészeti ösztöndíj, alkotóházak", "https://alkotomuveszet.hu", "Művészeti"],
+["palyazat.gov.hu – Pályázatok", "Az összes hazai uniós (Széchenyi Terv Plusz, RRF) felhívás hivatalos helye", "https://www.palyazat.gov.hu/plyzati-keres", "Vállalkozói"],
+["palyazat.gov.hu – Éves Fejlesztési Keretek", "Az adott évben meghirdetendő felhívások listája – innen látszik előre, mi jön", "https://www.palyazat.gov.hu/plyzati-keres", "Vállalkozói"],
+["palyazat.gov.hu – Társadalmi egyeztetés", "Felhívás-tervezetek a megjelenés előtt", "https://www.palyazat.gov.hu", "Vállalkozói"],
+["GINOP Plusz program", "A kkv-knak szóló legnagyobb uniós program felhívásai és hírei", "https://www.ginop.hu", "Vállalkozói"],
+["Magyar Fejlesztési Bank", "Uniós forrású kedvezményes hitel- és tőkeprogramok", "https://www.mfb.hu", "Vállalkozói"],
+["Portfolio – Uniós források rovat", "Napi hírek a felszabaduló uniós pénzekről és induló pályázatokról", "https://www.portfolio.hu/unios-forrasok", "Vállalkozói"],
+["Üzletem – Pályázat rovat", "Új felhívások, társadalmi egyeztetések kkv-knak", "https://uzletem.hu", "Vállalkozói"],
+["palyazatok.org – egyéni vállalkozóknak", "Egyéni vállalkozóknak szóló pályázatok gyűjteménye", "https://palyazatok.org/palyazatok-egyeni-vallalkozoknak/", "Vállalkozói"],
+["Területi kereskedelmi és iparkamarák", "Kamarai pályázatok, pályázati hírlevelek, helyi vállalkozói támogatások", "https://mkik.hu", "Vállalkozói"],
+["jogosult.hu", "Nyitott és hamarosan induló támogatások, szűrhető egyéni vállalkozóra (LEADER is)", "https://jogosult.hu/palyazatok/vissza-nem-teritendo/", "Vállalkozói"],
+["palyazas.hu – egyéni vállalkozóknak", "Élő kkv-lehetőségek (támogatás, hitel, tőke)", "https://www.palyazas.hu/palyazat-egyeni-vallalkozoknak-2026", "Vállalkozói"],
+["LEADER helyi akciócsoportok", "Helyi, kisösszegű (1–15 M Ft) vállalkozásfejlesztési, turisztikai, helyi termékes pályázatok", "https://www.palyazat.gov.hu", "Vállalkozói"],
+["NKFI Hivatal", "Szellemi tulajdon védelme (IPARJOG), innovációs pályázatok", "https://nkfih.gov.hu", "Vállalkozói"],
+["ArtConnect – Opportunities", "Nemzetközi open callok, rezidenciák, díjak; szűrhető műfaj és határidő szerint", "https://www.artconnect.com/opportunities", "Művészeti"],
+["TransArtists (DutchCulture)", "A legnagyobb nemzetközi rezidencia-adatbázis és open call lista", "https://www.transartists.org", "Művészeti"],
+["Res Artis", "Művészeti rezidenciák világhálózata, tagszervezetek open calljai", "https://resartis.org", "Művészeti"],
+["Alliance of Artists Communities", "Rezidencia-könyvtár és open callok", "https://artistcommunities.org/directory/open-calls", "Művészeti"],
+["Creatives Unite – So You Need Money", "EU-s gyűjtő: európai pályázatok, díjak, ösztöndíjak kreatív szakembereknek", "https://creativesunite.eu", "Művészeti"],
+["Artenda", "Nemzetközi pályázatok, rezidenciák, díjak, kiállítási felhívások", "https://artenda.net", "Művészeti"],
+["OpenCall", "Nemzetközi open callok, támogatások és rezidenciák", "https://www.opencallartist.com", "Művészeti"],
+["Reviewed by Artists", "Több ezer nemzetközi open call, művészi értékelésekkel", "https://www.reviewedbyartists.com/open-calls", "Művészeti"],
+["Artinfoland", "Nemzetközi rezidenciák, ösztöndíjak, open callok", "https://artinfoland.com", "Művészeti"],
+["CaFÉ – Call for Entry", "Főleg amerikai köztéri műalkotás-pályázatok, kiállítások, díjak", "https://www.callforentry.org", "Művészeti"],
+["e-flux announcements", "Nemzetközi intézmények open calljai, ösztöndíjai, rezidenciái", "https://www.e-flux.com/announcements", "Művészeti"],
+["Sculpture Network", "Európai szobrászati hálózat: open callok, szimpóziumok, díjak", "https://sculpture-network.org", "Művészeti"],
+["International Sculpture Center", "Szobrászati pályázatok, köztéri megbízások, díjak", "https://sculpture.org", "Művészeti"],
+["Artquest – Opportunities", "Brit és nemzetközi pályázatok, open callok, rezidenciák", "https://artquest.org.uk", "Művészeti"],
+["exindex – Pályázatok", "Magyar kortárs művészeti portál pályázati rovata", "https://exindex.hu", "Művészeti"],
+["Kerületi és városi társasház-felújítási pályázatok", "Kerületek és nagyvárosok homlokzatfelújítási pályázatai és nyertes társasházai – megrendelés-forrás", "https://erzsebetvaros.hu/page/2026-evi-tarsashaz-felujitasi-palyazati-kiiras", "Vállalkozói"],
+["Színházi díszletgyártási közbeszerzések", "Színházak díszletgyártási, díszlet-átalakítási beszerzései", "https://ted.europa.eu", "Vállalkozói"],
+["Közbeszerzési pályázatfigyelő (kozbeszerzesipalyazatok.hu)", "EKR-eljárások kereshető listája (pl. „díszlet”, „szobor”, „kőfaragás”)", "https://kozbeszerzesipalyazatok.hu", "Vállalkozói"],
+["Kreatív Európa Nemzeti Iroda (Magyarország)", "EU-s kulturális felhívások magyar nyelvű összefoglalói, tanácsadás", "https://kultura.kreativeuropa.hu", "Művészeti"],
+["Petőfi Kulturális Ügynökség – pályázatok", "Derkovits, Kozma Lajos, Pécsi József és a többi PKÜ-ösztöndíj (általában decemberben nyílnak, KPTR-ben beadandók)", "https://petofi.hu/palyazatok", "Művészeti"],
+["Hargita Megye Tanácsa – Kulturális pályázati figyelő", "Heti PDF-összefoglaló hazai, magyarországi és uniós kulturális felhívásokról (határidőkkel)", "https://hargitamegye.ro", "Művészeti"],
+["Józsefváros – pályázatok társasházaknak", "Józsefvárosi társasházi felújítási, épületbiztonsági pályázatok és nyerteseik (megrendelés-forrás)", "https://jozsefvaros.hu/otthon/hirdetotabla/palyazatok/palyazatok-szervezeteknek-tarsashazaknak-maganszemelyeknek/", "Vállalkozói"],
+["Ceramics Now", "Nemzetközi kerámiadíjak, -pályázatok és -rezidenciák heti összefoglalója", "https://www.ceramicsnow.org", "Művészeti"],
+["Magyar Építők – Építőipari Nívódíj és iparági hírek", "Díjazott műemlék-helyreállítások kivitelezői és kőfaragó alvállalkozói (kapcsolat-forrás)", "https://magyarepitok.hu/iparagi-hirek", "Vállalkozói"],
+["Kőbánya – védett építészeti értékek megőrzésének támogatása", "Kerületi homlokzat- és értékvédelmi pályázat (a nyertes házak megrendelést hozhatnak)", "https://www.kobanya.hu", "Vállalkozói"],
+["KAVOSZ – Széchenyi Kártya Program", "Államilag támogatott vállalkozói hitelek (MAX+ termékek) aktuális feltételei", "https://www.kavosz.hu", "Vállalkozói"],
+["Museum for Art in Wood / Sculpture Space (USA)", "Fa- és szobrászrezidenciák nemzetközi jelentkezőknek (évente decemberben–januárban)", "https://artistcommunities.org/directory/open-calls", "Művészeti"],
+["ArtRabbit – Artist Opportunities", "Nemzetközi open callok, díjak, rezidenciák, köztéri szobrászati pályázatok", "https://www.artrabbit.com/artist-opportunities", "Művészeti"],
+["artcurator.org", "Nemzetközi szobrászszimpóziumok, rezidenciák, versenyek havi bontásban", "https://artcurator.org/en/art-competitions-2027/", "Művészeti"],
+["pafi.hu – Fotográfia", "Hazai és külföldi fotópályázatok gyűjtője", "https://pafi.hu/palyazatok/fotografia", "Művészeti"],
+["FotoKlikk – fotópályázatok", "Hazai és nemzetközi fotópályázatok, ösztöndíjak magyarul", "https://www.fotoklikk.eu", "Művészeti"],
+["Photonet – Fotópályázatok rovat", "Fotópályázatok, díjak hírei magyarul", "https://photonet.hu/online/magazin/fotopalyazatok/", "Művészeti"],
+["Capa Központ", "Fotós open callok, FUTURES, kiállítási felhívások", "https://capacenter.hu", "Művészeti"],
+["Mai Manó Ház", "Fotográfiai ösztöndíjak, díjak, felhívások", "https://maimano.hu", "Művészeti"],
+["PhMuseum – Open Calls", "Nemzetközi fotós open callok, díjak, grantek", "https://phmuseum.com/awards", "Művészeti"],
+["Photo Contest Calendar", "Nemzetközi fotópályázatok határidő szerint", "https://www.photocontestcalendar.com/", "Művészeti"],
+["artcurator.org – fotópályázatok", "Nemzetközi fotós versenyek, open callok, díjak", "https://artcurator.org/en/international-photo-competitions-for-photographers/", "Művészeti"],
+["Booooooom – Open Calls", "Nemzetközi fotós és művészeti open callok", "https://www.booooooom.com/open-calls/", "Művészeti"],
+["Photo Contest Deadlines", "Nemzetközi fotópályázatok listája", "https://photocontestdeadlines.com/all-photo-competitions/", "Művészeti"],
+["wettbewerbe-aktuell.de – Kunst am Bau", "Német és európaszerte nyílt Kunst am Bau / Kunst im öffentlichen Raum pályázatok (épülethez rendelt szobor, díszítő mű)", "https://www.wettbewerbe-aktuell.de", "Művészeti"],
+["Berlin – Kunst am Bau pályázatok (Senatsverwaltung für Kultur)", "Berlini, gyakran európaszerte nyílt, kétfázisú Kunst am Bau pályázatok", "https://www.berlin.de/sen/kultur/foerderung/foerderprogramme/kunst-im-stadtraum-und-kunst-am-bau/kunst-am-bau/artikel.86173.php", "Művészeti"],
+["Kunst und Bau Rheinland-Pfalz – aktuális pályázatok", "Rajna-vidék-Pfalz tartomány Kunst am Bau pályázatai", "https://kunstundbau.rlp.de/wettbewerbe", "Művészeti"],
+["KÖR Kunst im öffentlichen Raum Wien", "Bécsi köztéri műalkotás-pályázatok és open callok", "https://www.koer.wien/", "Művészeti"],
+["Kunst im öffentlichen Raum Niederösterreich", "Alsó-Ausztria köztéri műalkotás-pályázatai (Kunst am Bau is)", "https://koernoe.at/de", "Művészeti"],
+["Stone-Ideas – kőszobrász-szimpóziumok naptára", "Nemzetközi kőszobrász-szimpóziumok és -fesztiválok éves naptára, jelentkezési határidőkkel", "https://www.stone-ideas.com/stone-sculpture-symposium-and-festivals/", "Művészeti"],
+["Artdeadline.com", "Nemzetközi pályázatok, rezidenciák, szobrászszimpóziumok határidő szerint", "https://artdeadline.com", "Művészeti"],
+["Visual Artists Ireland – Opportunities", "Európai open callok, szobrászszimpóziumok, köztéri megbízások", "https://visualartists.ie/jobsops/jobs-opportunities", "Művészeti"],
+["Artribune – Lavorare nell'arte", "Heti olasz összefoglaló: bandi, concorsi, rezidenciák, szobrászati és land art felhívások", "https://www.artribune.com/jobs/", "Művészeti"],
+["Interreg (Magyarország–Szlovákia, –Ausztria, –Románia, –Horvátország, –Szerbia)", "Határon átnyúló EU-programok kulturális és köztéri műalkotás-felhívásai, partnerkeresés", "https://interreg.eu/calls-for-projects/", "Mindkettő"],
+["Franciaország – 1% artistique pályázatok (Kulturális Minisztérium)", "Állami és önkormányzati épületekhez kötelező műalkotás-megbízások, külföldi hivatásos művészeknek is nyitottak; francia nyelv", "https://www.culture.gouv.fr/thematiques/arts-plastiques/commande-artistique/Le-1-artistique", "Művészeti"],
+["Franciaország – Kulturális Minisztérium pályázati katalógusa", "Rezidenciák, DRAC-felhívások, köztéri megbízások régiónként", "https://www.culture.gouv.fr/catalogue-des-demarches-et-subventions", "Művészeti"],
+["Olaszország – közpályázatok művészeknek (2% per l'arte)", "Az állami épületekhez kötelező műalkotás-pályázatok (Gazzetta Ufficiale)", "https://www.concorsipubblici.com/concorsi/occupazione/pro/artista-219", "Művészeti"],
+["Spanyolország / Latin-Amerika – Recursos Culturales, artes plásticas", "Spanyol nyelvű pályázatok, díjak, szobrászati biennálék határidő szerint", "https://www.recursosculturales.com/tag/artes-plasticas/", "Művészeti"],
+["Portugália – BIALE Bienal Internacional do Alentejo (Estremoz)", "Nemzetközi kortárs biennálé a márványvidéken; open call évente nov–dec.", "https://biale.pt/open-call/", "Művészeti"],
+["Cité internationale des arts (Párizs) – felhívások", "A párizsi nagy rezidencia összes felhívása (2—12, In Situ, partnerprogramok)", "https://www.citeinternationaledesarts.fr/en/appels-a-candidature/", "Művészeti"],
+["On the Move – Olaszország, Spanyolország, Portugália, Franciaország", "A legnagyobb európai mobilitási és rezidencia-hírfolyam", "https://on-the-move.org/news", "Művészeti"],
+["Ceramics Now – kerámiaverseny-naptár 2027", "Nemzetközi kerámiadíjak, -biennálék és -versenyek éves naptára határidőkkel", "https://www.ceramicsnow.org/calendar2027/", "Művészeti"],
+["All About Photo – fotópályázatok", "Nemzetközi fotópályázatok, fesztivál-open callok, fotókönyv-dummy díjak", "https://www.all-about-photo.com/photo-contests/", "Művészeti"],
+["Budapest Galéria (BTM) – fővárosi köztéri műalkotás-pályázatok", "A Fővárosi Önkormányzat nyilvános, gyakran nemzetközi köztéri szobor- és emlékműpályázatai, zsűrifelhívások", "https://budapestgaleria.hu/_/budapest-galeria-palyazatok/", "Művészeti"],
+["Budapesti kerületek és vidéki városok köztéri műalkotás-pályázatai", "Kerületi és városi szobor-, emlékmű- és köztérimű-pályázatok", "https://www.google.com/search?q=k%C3%B6zt%C3%A9ri+m%C5%B1alkot%C3%A1s+p%C3%A1ly%C3%A1zati+ki%C3%ADr%C3%A1s", "Művészeti"],
+["Köztérkép – hírek", "Új köztéri szobrok, avatások és szoborpályázatok hírei", "https://www.kozterkep.hu", "Művészeti"],
+["MAOE – Magyar Alkotóművészek Országos Egyesülete", "Tagozati pályázatok (képző-, ipar-, fotóművészet), kiállítási felhívások", "https://www.alkotok.hu", "Művészeti"],
+["MKISZ – Magyar Képzőművészek és Iparművészek Szövetsége", "Szövetségi pályázatfigyelő, kiállítási és alkotói felhívások", "https://mkisz.hu/kategoria/palyazatok/", "Művészeti"],
+["FKSE – Fiatal Képzőművészek Stúdiója Egyesület", "Open callok, Stúdió Galéria kiállítási pályázat, Herczeg Klára-díj", "https://www.fkse.hu", "Művészeti"],
+["Artportal – pályázatok és hírek", "Hazai képzőművészeti hírek, díjak", "https://artportal.hu", "Művészeti"],
+["MMA – Magyar Művészeti Akadémia felhívásai (MMA MMKI)", "Az ösztöndíjon túli MMA-pályázatok, alkotói támogatások, kiállítási felhívások", "https://mma-mmki.hu/felhivasok/", "Művészeti"],
+["Szépművészeti Múzeum / KEMKI – TÓTalJOY Művészeti Díj", "Évente meghirdetett, kutatásalapú kortárs művészeti projekt díja", "https://kemki.hu", "Művészeti"],
+["MAFOSZ – Magyar Fotóművészek Szövetsége", "Hazai és nemzetközi fotópályázatok naptára, szalonok", "https://www.mafosz.hu/38-fotopalyazatok/384-aktualis-fotopalyazatok.html", "Művészeti"],
+["kultura.hu – pályázatok", "Hazai kulturális és művészeti pályázatok hírei", "https://kultura.hu/kepzo/", "Művészeti"],
+["Visegrádi Alap – Visegrad Artist Residency Program (VARP)", "V4-es művészrezidenciák és mobilitási támogatások", "https://www.visegradfund.org/residencies", "Művészeti"],
+["Leopold Bloom Képzőművészeti Díj", "Kétévente meghirdetett díj Magyarországon dolgozó képzőművészeknek (6000 EUR külföldi kiállításra)", "https://www.leopoldbloomaward.thewst.com/palyazat", "Művészeti"],
+["Ludwig Múzeum – pályázatok (Velencei Biennále Magyar Pavilon)", "A velencei magyar pavilon pályázatai és a múzeum egyéb felhívásai", "https://www.ludwigmuseum.hu", "Művészeti"]
+];
+const st={tab:"art",chip:"all",q:"",showHidden:false,live:false,rev:null,data:{art:[],biz:[],con:[]},src:SRC.map(r=>({name:r[0],what:r[1],link:r[2],area:r[3]}))};
+try{const s=JSON.parse(localStorage.getItem("pf-ui")||"{}");if(s.tab)st.tab=s.tab;if(s.chip)st.chip=s.chip}catch(e){}
+const save=()=>{try{localStorage.setItem("pf-ui",JSON.stringify({tab:st.tab,chip:st.chip}))}catch(e){}};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl=u=>/^https?:\/\//.test(u||"")?u:"";
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const parseD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||"");return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const daysLeft=s=>{const d=parseD(s);return d?Math.round((d-today())/864e5):null};
+const fmtD=s=>{const d=parseD(s);return d?d.toLocaleDateString("hu-HU",{month:"short",day:"numeric"}):""};
+
+const toPub=r=>({row:r[0],name:r[1],due:r[2],cat:r[3],status:r[4],mark:r[5],amt:r[6],who:r[7],by:r[8],link:r[9],note:r[10]});
+const toCon=r=>({row:r[0],name:r[1],type:r[2],mark:r[3],proj:r[4],place:r[5],when:r[6],contact:r[7],link:r[8],note:r[9]});
+const fromSnap=()=>{st.data.art=SNAP.art.map(toPub);st.data.biz=SNAP.biz.map(toPub);st.data.con=SNAP.con.map(toCon)};
+
+const cellV=c=>{if(c==null)return"";if(typeof c==="object"){if(c.date)return c.date;if(c.dateTime)return c.dateTime.slice(0,10);if("value" in c)return cellV(c.value);if(c.number!=null)return String(c.number);if(c.markdown)return c.markdown;if(c.name)return c.name;return""}return String(c)};
+const unwrap=res=>{let p=res&&("payload" in res)?res.payload:res;if(typeof p==="string"){try{p=JSON.parse(p)}catch(e){}}if(p&&p.content&&Array.isArray(p.content)){const t=p.content.find(x=>x.type==="text");if(t){try{p=JSON.parse(t.text)}catch(e){}}}if(p&&p.structuredContent)p=p.structuredContent;return p&&p.value?p.value:p};
+
+let mcp=null;
+async function readSheet(key){
+ const res=await mcp.callTool(DOCS,"read",{...S,payload:{kind:"readCells",sheet:SHEET[key],range:key==="con"?"A2:J400":"A2:L400"}});
+ const v=unwrap(res);if(!v||!v.rows)throw new Error("format");
+ st.rev=v.revision??st.rev;
+ const out=[];
+ for(const k of Object.keys(v.rows)){const r=v.rows[k].map(cellV);if(!r[0])continue;
+  if(key==="con")out.push(toCon([+k,r[0],r[1],r[2],r[3],r[4],r[5],r[6],r[7],r[8]]));
+  else out.push(toPub([+k,r[0],r[1],r[3],r[4],r[5],r[6],r[7],r[8],r[9],r[10]]));}
+ return out;
+}
+let loading=false;
+async function loadLive(manual){
+ if(loading)return;loading=true;const btn=$("reload");btn.disabled=true;btn.textContent="Töltés…";
+ try{
+  const [a,b,c]=[await readSheet("art"),await readSheet("biz"),await readSheet("con")];
+  st.data={art:a,biz:b,con:c};st.live=true;
+  try{await readSrc()}catch(e){}
+  $("fresh").textContent="Élő adat a táblázatból · "+new Date().toLocaleTimeString("hu-HU",{hour:"2-digit",minute:"2-digit"});
+  render();if(manual)toast("Frissítve");
+ }catch(e){
+  $("fresh").textContent="Mentett adat ("+SNAP_DATE+") – az élő táblázat most nem érhető el.";
+  if(manual)toast("Nem sikerült frissíteni. Próbáld újra.");
+ }finally{loading=false;btn.disabled=false;btn.textContent="↻ Frissítés"}
+}
+
+const CHIPS={
+ art:[["all","Mind"],["soon","Lejár 14 napon belül"],["fav","Érdekel"],["Várható","Hamarosan nyílik"],["Állami / alapítványi támogatás","Támogatás"],["Ösztöndíj","Ösztöndíj"],["Díj / kiállítás","Díj, kiállítás"],["Rezidencia","Rezidencia"],["Köztéri mű / tervpályázat","Köztéri"],["Nemzetközi / EU","Nemzetközi / EU"]],
+ biz:[["all","Mind"],["soon","Lejár 14 napon belül"],["fav","Érdekel"],["Várható","Hamarosan nyílik"],["Uniós forrású pályázat","Uniós"],["Hazai vállalkozói pályázat","Hazai"],["Közbeszerzés","Közbeszerzés"],["Megrendelés-lehetőség","Megrendelés"],["3d","3D"]],
+ con:[["all","Mind"],["Megkeresendő","Megkeresendő"],["Megkeresve","Megkeresve"],["Válaszolt","Válaszolt"],["Dolgoztunk együtt","Dolgoztunk együtt"]]
+};
+
+const INTRO={
+ art:`<b>Mit gyűjt ez a fül?</b><p>Mindent, amire <strong>alkotóként</strong> pályázhatsz, itthon és külföldön: állami és alapítványi alkotói támogatások (NKA, Csoóri), ösztöndíjak (Derkovits, MMA, Pécsi József), díjak és kiállítási open callok, <strong>köztéri szobor- és emlékműpályázatok</strong>, alkotótelepek, szobrászszimpóziumok, rezidenciák – a fotózást is beleértve.</p><p>Csak a most nyitott vagy hamarosan nyíló felhívások szerepelnek; minden reggel frissül.</p>`,
+ biz:`<b>Mit gyűjt ez a fül?</b><p>Amit <strong>egyéni vállalkozóként, átalányadózóként</strong> megpályázhatsz vagy elvállalhatsz: hazai és uniós vállalkozói támogatások, kedvezményes hitelek (MFB, Széchenyi Kártya, LEADER, kamarák), <strong>közbeszerzések</strong>, valamint <strong>megrendelést hozó pályázatok</strong> – pl. társasházi homlokzatfelújítások és műemlék-helyreállítások, ahol kőfaragóra, épületszobrászra lesz szükség.</p><p>A „Kinek szól” résznél mindig ott van, mire figyelj (létszám, lezárt év, terület). Minden reggel frissül.</p>`,
+ con:`<b>Kiknél szerezhetsz alvállalkozói munkát?</b><p>Ez a fül azokat a vállalkozásokat gyűjti össze, amelyek <strong>közbeszerzést nyertek</strong> műemléki, kastély-, vár-, templom- vagy köztéri felújításra, illetve díszletgyártásra. Egyéni vállalkozóként ilyen nagy munkát közvetlenül nem nyerhetsz el, de a nyertes cégeknek gyakran kell kőfaragó, épületszobrász alvállalkozó, ezért <strong>náluk érdemes próbálkozni</strong>.</p><p>Melléjük kerülnek a műemlékes kőfaragó és restaurátor cégek, valamint a felújításra pénzt nyert tulajdonosok is. Keresd meg őket egy rövid bemutatkozással és referenciafotókkal, és jelöld itt, hol tartasz velük.</p>`
+};
+const CATC={"Állami / alapítványi támogatás":"#1f4fb8","Ösztöndíj":"#8a3ffc","Díj / kiállítás":"#d6336c","Rezidencia":"#0b8a8a","Köztéri mű / tervpályázat":"#e5482b","Nemzetközi / EU":"#d99a00","Hazai vállalkozói pályázat":"#1f4fb8","Uniós forrású pályázat":"#d99a00","Közbeszerzés":"#e5482b","Megrendelés-lehetőség":"#0b8a8a"};
+const KW={
+ "Rezidencia":/rezidenci|residen|\bAiR\b|alkotótelep|szimpózium|symposium/i,
+ "Ösztöndíj":/ösztöndíj|scholarship|fellowship/i,
+ "Díj / kiállítás":/díj\b|díja|prize|award|kiállítás|verseny|open call|competition/i,
+ "Köztéri mű / tervpályázat":/köztéri|public art|emlékszobor|emlékmű|tartós kültéri|kültéri szobor|plinth|tervpályázat/i
+};
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function countTo(el,n){const a=+(el.dataset.v||0);el.dataset.v=n;if(RM||a===n){el.textContent=n;return}const t0=performance.now(),D=800;const f=t=>{const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);el.textContent=Math.round(a+(n-a)*e);if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+const tl=d=>{if(d==null||d<0||d>14)return"";const p=Math.max(3,Math.min(100,d/60*100));const c=d<=3?"var(--hot)":d<=14?"#f08a24":"#2f8f5b";return `<div class="tl"><i style="width:${p.toFixed(1)}%;background:${c}"></i></div>`};
+function renderUrgent(){const u=$("urgent");u.hidden=true;return;if(st.tab==="con"){u.hidden=true;return}const l=st.data[st.tab].filter(x=>{const d=daysLeft(x.due);return d!=null&&d>=0&&d<=7&&x.mark!=="Nem releváns"}).sort(sorter);if(!l.length){u.hidden=true;return}u.hidden=false;u.innerHTML=`<h2>Hamarosan lejár <span>${l.length}</span></h2><div class="rail">${l.map(x=>{const d=daysLeft(x.due);return `<a class="mini${d<=3?" hot":""}" href="#c-${st.tab}-${x.row}"><b>${d===0?"ma":d+" nap"}</b><span class="mn">${esc(x.name)}</span><span class="mb">${esc(fmtD(x.due))} · ${esc(x.by)}</span></a>`}).join("")}</div>`}
+function switchTab(t,fromBar){const go=()=>{st.tab=t;save();render()};if(document.startViewTransition&&!RM)document.startViewTransition(go);else go();if(fromBar)document.querySelector("main").scrollIntoView({block:"start"});else window.scrollTo({top:0})}
+function stats(){
+ const all=[...st.data.art,...st.data.biz].filter(x=>x.mark!=="Nem releváns");
+ countTo($("fOpen"),all.filter(x=>x.status==="Nyitott"||x.status==="Folyamatos").length);
+ countTo($("fSoon"),all.filter(x=>{const d=daysLeft(x.due);return d!=null&&d>=0&&d<=14}).length);
+ countTo($("fCome"),all.filter(x=>x.status==="Várható").length);
+}
+
+function match(x){
+ const q=st.q.trim().toLowerCase();
+ if(q&&!Object.values(x).join(" ").toLowerCase().includes(q))return false;
+ if(!st.showHidden&&x.mark==="Nem releváns")return false;
+ const c=st.chip;if(c==="all")return true;
+ if(st.tab==="con")return x.mark===c;
+ if(c==="soon"){const d=daysLeft(x.due);return d!=null&&d>=0&&d<=14}
+ if(c==="fav")return x.mark==="Érdekel";
+ if(c==="3d")return /3D/.test(x.note||"");
+ if(c==="Várható")return x.status==="Várható";
+ return x.cat===c||(!!KW[c]&&KW[c].test(x.name));
+}
+const sorter=(a,b)=>{const da=daysLeft(a.due),db=daysLeft(b.due);if(da==null&&db==null)return a.row-b.row;if(da==null)return 1;if(db==null)return -1;return da-db};
+
+const IC_CLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="hand" d="M12 7v5l3 2"/></svg>';const IC_LOOP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14.3 4.9"/><path d="M4 12A8 8 0 0 1 18.3 7.1"/><path d="M18.5 3v4.2h-4.2"/><path d="M5.5 21v-4.2h4.2"/></svg>';
+function pubCard(x){
+ const d=daysLeft(x.due);
+ let due;
+ if(d==null){const come=x.status==="Várható";due=`<div class="due ${come?"come":"ok"}"><b class="ic">${come?IC_CLOCK:IC_LOOP}</b><span>${come?"hamarosan":"folyamatos"}</span></div>`}
+ else if(d<0)due=`<div class="due"><b>✕</b><span>lejárt</span></div>`;
+ else due=`<div class="due ${d<=3?"hot":d<=14?"soon":"ok"}"><b>${d}</b><span>nap · ${esc(fmtD(x.due))}</span></div>`;
+ const link=safeUrl(x.link);
+ const stTag=x.status==="Várható"?"v":x.status==="Nyitott"?"n":"";
+ return `<article class="card${x.mark==="Érdekel"?" fav":""}" id="c-${st.tab}-${x.row}">${due}<div>
+ <h3>${esc(x.name)}</h3><p class="who">${esc(x.by)}</p>
+ ${x.amt?`<p class="amt">${esc(x.amt)}</p>`:""}
+ <div class="tags"><span class="tag ${stTag}">${esc(x.status)}</span><span class="tag k" style="--k:${CATC[x.cat]||"#9a9388"}">${esc(x.cat)}</span>${/HITEL/.test(x.note||"")?'<span class="tag">Hitel</span>':""}${/3D/.test(x.note||"")?'<span class="tag c">3D</span>':""}</div>
+ ${(x.who||x.note)?`<details><summary>Kinek szól, mire figyelj</summary>${x.who?`<p><b>Kinek:</b> ${esc(x.who)}</p>`:""}${x.note?`<p>${esc(x.note)}</p>`:""}</details>`:""}
+ <div class="acts">${link?`<a class="go" href="${esc(link)}" target="_blank" rel="noopener">Megnyitom</a>`:""}
+ <div class="seg" role="group" aria-label="Saját jelölés">${MARKS.map(m=>`<button class="${st.pop===st.tab+"-"+x.row+"-"+m?"pop":""}" data-k="${st.tab}" data-r="${x.row}" data-m="${esc(m)}" aria-pressed="${x.mark===m}">${x.mark===m?"✓ ":""}${esc(m)}</button>`).join("")}</div></div>
+ </div>${tl(d)}</article>`;
+}
+function conCard(x){
+ const link=safeUrl(x.link);
+ return `<article class="card con"><div>
+ <h3>${esc(x.name)}</h3><p class="who">${esc([x.type,x.place].filter(Boolean).join(" · "))}</p>
+ ${x.proj?`<p class="amt">${esc(x.proj)}</p>`:""}
+ <div class="tags"><span class="tag">${esc(x.mark||"Megkeresendő")}</span>${x.when?`<span class="tag">${esc(x.when)}</span>`:""}</div>
+ ${(x.contact||x.note)?`<details><summary>Elérhetőség, megjegyzés</summary>${x.contact?`<p><b>Elérhetőség:</b> ${esc(x.contact)}</p>`:""}${x.note?`<p>${esc(x.note)}</p>`:""}</details>`:""}
+ <div class="acts">${link?`<a class="go" href="${esc(link)}" target="_blank" rel="noopener">Forrás</a>`:""}
+ <div class="seg" role="group" aria-label="Állapot">${CMARKS.map(m=>`<button class="${st.pop==="con-"+x.row+"-"+m?"pop":""}" data-k="con" data-r="${x.row}" data-m="${esc(m)}" aria-pressed="${x.mark===m}">${x.mark===m?"✓ ":""}${esc(m)}</button>`).join("")}</div></div>
+ </div></article>`;
+}
+
+function render(){
+ for(const t of ["art","biz","con"])$("t-"+t).setAttribute("aria-selected",st.tab===t);
+ document.querySelector(".tabs").style.setProperty("--i",["art","biz","con"].indexOf(st.tab));
+ for(const b of document.querySelectorAll("#bar [data-t]"))b.setAttribute("aria-selected",b.dataset.t===st.tab);
+ renderUrgent();
+ if(!CHIPS[st.tab].some(c=>c[0]===st.chip))st.chip="all";
+ const cl=CHIPS[st.tab],cut=st.tab==="con"?cl.length:4;
+ const chip=([k,l])=>`<button data-c="${esc(k)}" aria-pressed="${st.chip===k}">${esc(l)}</button>`;
+ $("chips").innerHTML=`<div class="cg"><span>${st.tab==="con"?"Állapot":"Szűrés"}</span>${cl.slice(0,cut).map(chip).join("")}</div>`+(cut<cl.length?`<div class="cg"><span>Téma</span>${cl.slice(cut).map(chip).join("")}</div>`:"");
+ $("intro").innerHTML=INTRO[st.tab];
+ const src=st.data[st.tab];
+ let items=src.filter(match);
+ if(st.tab!=="con")items.sort(sorter);
+ const hidden=src.filter(x=>x.mark==="Nem releváns").length;
+ const lab=(CHIPS[st.tab].find(c=>c[0]===st.chip)||[])[1];
+ $("msg").innerHTML=esc(`${items.length} tétel`+(st.tab!=="con"?" · határidő szerint":""))+(st.chip!=="all"?` · szűrő: <b>${esc(lab)}</b> <button id="clr" type="button">✕ Összes mutatása (${src.filter(x=>st.showHidden||x.mark!=="Nem releváns").length})</button>`:"");
+ $("list").innerHTML=items.length?items.map(st.tab==="con"?conCard:pubCard).join(""):`<p class="empty">Nincs a szűrésnek megfelelő tétel.</p>`;
+ const more=$("more");
+ if(hidden){more.hidden=false;more.textContent=st.showHidden?"Nem releváns tételek elrejtése":`${hidden} nem releváns tétel megjelenítése`}else more.hidden=true;
+ stats();
+ renderSrc();
+}
+
+async function readSrc(){
+ const res=await mcp.callTool(DOCS,"read",{...S,payload:{kind:"readCells",sheet:"Figyelt források",range:"A2:D300"}});
+ const v=unwrap(res);if(!v||!v.rows)return;
+ const o=[];for(const k of Object.keys(v.rows)){const r=v.rows[k].map(cellV);if(r[0])o.push({name:r[0],what:r[1],link:r[2],area:r[3]})}
+ if(o.length)st.src=o;
+}
+const CON_RE=/közbeszerz|EKR|TED|Építők|Örökség|Épített|díszlet|társasház/i;
+function srcFor(t){return st.src.filter(s=>t==="con"?CON_RE.test(s.name+" "+s.what):(s.area===(t==="art"?"Művészeti":"Vállalkozói")||s.area==="Mindkettő"))}
+function renderSrc(){
+ const l=srcFor(st.tab);
+ $("srcsum").textContent=`Figyelt források (${l.length}) – honnan gyűjtöm`;
+ $("srclist").innerHTML=l.map(s=>{const u=safeUrl(s.link);return `<li>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(s.name)}</a>`:esc(s.name)}<span>${esc(s.what)}</span></li>`}).join("");
+}
+
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",2600)}
+
+async function setMark(key,row,m){
+ const item=st.data[key].find(x=>x.row===row);if(!item)return;
+ const next=item.mark===m?(key==="con"?"Megkeresendő":"Új"):m;
+ if(!st.live||!mcp){toast("Jelölni csak élő kapcsolatnál lehet – nyisd meg az appot a Claude-ban.");return}
+ const prev=item.mark;item.mark=next;st.pop=key+"-"+row+"-"+next;render();st.pop=null;
+ const col=key==="con"?"C":"F";
+ const send=base=>mcp.callTool(DOCS,"update",{...S,payload:{kind:"applyEdits",base,edits:[{kind:"writeCells",sheet:SHEET[key],topLeft:col+row,rows:[[next]]}]}});
+ try{
+  let r;
+  try{r=unwrap(await send(st.rev))}catch(e){
+   const fresh=await readSheet(key);st.data[key]=fresh;
+   const again=fresh.find(x=>x.row===row&&x.name===item.name);
+   if(!again)throw new Error("moved");
+   r=unwrap(await send(st.rev));again.mark=next;
+  }
+  if(r&&r.revision)st.rev=r.revision;else if(r&&r.data&&r.data.revision)st.rev=r.data.revision;
+  toast(next==="Új"||next==="Megkeresendő"?"Jelölés törölve":"Mentve: "+next);
+  render();
+ }catch(e){item.mark=prev;render();toast("Nem sikerült menteni. Próbáld újra később.")}
+}
+
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;switchTab(b.dataset.t,false)});
+const bar=$("bar");bar.inert=true;
+bar.addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;switchTab(b.dataset.t,true)});
+const ioNav=new IntersectionObserver(([en])=>{const on=!en.isIntersecting;bar.classList.toggle("on",on);bar.inert=!on},{rootMargin:"-20px 0px 0px 0px"});
+ioNav.observe(document.querySelector("nav"));
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.chip=b.dataset.c;save();render()});
+$("msg").addEventListener("click",e=>{if(e.target.id==="clr"){st.chip="all";save();render()}});
+$("q").addEventListener("input",e=>{st.q=e.target.value;render()});
+$("more").addEventListener("click",()=>{st.showHidden=!st.showHidden;render()});
+$("reload").addEventListener("click",()=>{if(mcp)loadLive(true);else toast("Élő frissítés csak a Claude-ban megnyitva működik.")});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&mcp)loadLive()});
+setInterval(()=>{if(mcp&&document.visibilityState==="visible")loadLive()},5*60*1000);
+$("list").addEventListener("click",e=>{const b=e.target.closest(".seg button");if(!b)return;setMark(b.dataset.k,+b.dataset.r,b.dataset.m)});
+
+const fitLogo=()=>{const h=$("logo");const W=h.clientWidth;if(!W)return;const sp=[...h.children];sp.forEach(s=>s.style.fontSize="100px");const m=Math.max(...sp.map(s=>s.getBoundingClientRect().width));if(m)sp.forEach(s=>s.style.fontSize=(100*W/m).toFixed(2)+"px")};
+const roLogo=new ResizeObserver(fitLogo);roLogo.observe($("logo"));
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitLogo);
+fitLogo();
+fromSnap();render();
+$("fresh").textContent="Mentett adat ("+SNAP_DATE+") · kapcsolódás a táblázathoz…";
+if(window.claude&&window.claude.use){
+ window.claude.use("mcp").then(m=>{mcp=m;if(m)loadLive();else $("fresh").textContent="Mentett adat ("+SNAP_DATE+") – élő frissítés bejelentkezve érhető el."}).catch(()=>{$("fresh").textContent="Mentett adat (2026.12.13.)"});
+}else{$("fresh").textContent="Mentett adat ("+SNAP_DATE+") – élő frissítés bejelentkezve érhető el."}
+}
+</script>
+</body>
+</html>
