@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Calendar sheet with a check mark, in the app's colours -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#ECEAE5"
+        android:pathData="M36,36h36a4,4 0,0 1,4 4v30a4,4 0,0 1,-4 4H36a4,4 0,0 1,-4 -4V40a4,4 0,0 1,4 -4z" />
+    <path
+        android:fillColor="#E5482B"
+        android:pathData="M36,36h36a4,4 0,0 1,4 4v6H32v-6a4,4 0,0 1,4 -4z" />
+    <path
+        android:fillColor="#ECEAE5"
+        android:pathData="M41,31h4v9h-4zM63,31h4v9h-4z" />
+    <path
+        android:strokeColor="#141618"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M43,59l7,7l15,-15" />
+</vector>

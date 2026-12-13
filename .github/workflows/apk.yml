@@ -1,0 +1,41 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: APK építése
+        working-directory: android
+        run: gradle assembleRelease --no-daemon
+
+      - name: Kiadás frissítése
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Palyazatfigyelo.apk
+          gh release delete apk --yes --cleanup-tag || true
+          gh release create apk Palyazatfigyelo.apk \
+            --title "Pályázatfigyelő Android app" \
+            --notes "Töltsd le a Palyazatfigyelo.apk fájlt a telefonodra, és nyisd meg a telepítéshez. Az app mindig a friss oldalt tölti be."
