@@ -489,6 +489,8 @@ const toCon=r=>({row:r[0],name:r[1],type:r[2],mark:r[3],proj:r[4],place:r[5],whe
 const KN={art:"Művészeti",biz:"Vállalkozói",con:"Alvállalkozói"};
 const isoToday=()=>{const d=today();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const NEW_DAYS=7;
+let SEEN={art:[],biz:[],con:[]};try{const s=JSON.parse(localStorage.getItem("pf-seen")||"{}");for(const k in SEEN)if(Array.isArray(s[k]))SEEN[k]=s[k]}catch(e){}
+function markSeen(t){if(!SHEET[t])return;SEEN[t]=st.data[t].filter(x=>x.isNew).map(x=>x.name);try{localStorage.setItem("pf-seen",JSON.stringify(SEEN))}catch(e){}}
 function tagAll(){
  const t0=today(),out=[];
  for(const k of ["art","biz","con"])for(const x of st.data[k]){
@@ -549,7 +551,7 @@ const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 function countTo(el,n){const a=+(el.dataset.v||0);el.dataset.v=n;if(RM||a===n){el.textContent=n;return}const t0=performance.now(),D=800;const f=t=>{const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);el.textContent=Math.round(a+(n-a)*e);if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 const tl=d=>{if(d==null||d<0||d>14)return"";const p=Math.max(3,Math.min(100,d/60*100));const c=d<=3?"var(--hot)":d<=14?"#f08a24":"#2f8f5b";return `<div class="tl"><i style="width:${p.toFixed(1)}%;background:${c}"></i></div>`};
 function renderUrgent(){const u=$("urgent");u.hidden=true;return;if(st.tab==="con"){u.hidden=true;return}const l=st.data[st.tab].filter(x=>{const d=daysLeft(x.due);return d!=null&&d>=0&&d<=7&&x.mark!=="Nem releváns"}).sort(sorter);if(!l.length){u.hidden=true;return}u.hidden=false;u.innerHTML=`<h2>Hamarosan lejár <span>${l.length}</span></h2><div class="rail">${l.map(x=>{const d=daysLeft(x.due);return `<a class="mini${d<=3?" hot":""}" href="#c-${st.tab}-${x.row}"><b>${d===0?"ma":d+" nap"}</b><span class="mn">${esc(x.name)}</span><span class="mb">${esc(fmtD(x.due))} · ${esc(x.by)}</span></a>`}).join("")}</div>`}
-function switchTab(t,fromBar){const go=()=>{st.tab=t;save();render()};if(document.startViewTransition&&!RM)document.startViewTransition(go);else go();if(fromBar)document.querySelector("main").scrollIntoView({block:"start"});else window.scrollTo({top:0})}
+function switchTab(t,fromBar){markSeen(t);const go=()=>{st.tab=t;save();render()};if(document.startViewTransition&&!RM)document.startViewTransition(go);else go();if(fromBar)document.querySelector("main").scrollIntoView({block:"start"});else window.scrollTo({top:0})}
 function stats(){
  const all=[...st.data.art,...st.data.biz].filter(x=>x.mark!=="Nem releváns");
  countTo($("fOpen"),all.filter(x=>x.status==="Nyitott"||x.status==="Folyamatos").length);
@@ -607,7 +609,7 @@ function render(){
  if(!SHEET[st.tab])st.tab="art";
  for(const t of ["art","biz","con"])$("t-"+t).setAttribute("aria-selected",st.tab===t);
  {const tb=$("t-"+st.tab),ind=document.querySelector(".ind");ind.style.width=tb.offsetWidth+"px";ind.style.setProperty("--x",(tb.offsetLeft-5)+"px")}
- for(const t of ["art","biz","con"]){const n=st.data[t].filter(x=>x.isNew&&x.mark!=="Nem releváns").length;$("nb-"+t).textContent=n?n+" új":""}
+ for(const t of ["art","biz","con"]){const n=st.data[t].filter(x=>x.isNew&&x.mark!=="Nem releváns"&&!SEEN[t].includes(x.name)).length;$("nb-"+t).textContent=n?n+" új":""}
  for(const b of document.querySelectorAll("#bar [data-t]"))b.setAttribute("aria-selected",b.dataset.t===st.tab);
  renderUrgent();
  if(!CHIPS[st.tab].some(c=>c[0]===st.chip))st.chip="all";
