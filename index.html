@@ -69,9 +69,9 @@ header .in{max-width:760px;margin:0 auto}
 <style>
 nav{position:relative;z-index:5;background:var(--bg);padding:16px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
 nav .in{max-width:760px;margin:0 auto;display:grid;gap:12px}
-.tabs{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--chip);border-radius:16px;padding:5px;gap:4px}
+.tabs{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);background:var(--chip);border-radius:16px;padding:5px;gap:4px}
 .tabs button{position:relative;z-index:1;transition:color .3s;border:0;background:none;min-height:48px;border-radius:12px;font-family:Geist,sans-serif;font-weight:600;font-size:15px;line-height:1.15;padding:4px 6px;cursor:pointer;color:var(--mute)}
-@media(max-width:420px){.tabs button{font-size:14px}}
+@media(max-width:420px){.tabs button{font-size:13px;padding:4px 3px}#t-new{padding:4px 8px}}
 .tabs button[aria-selected=true]{color:#f3efe8}
 #q{width:100%;min-height:48px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 16px;font-size:16px}
 #q:focus{border-color:var(--ink);outline:none}
@@ -84,9 +84,10 @@ nav .in{max-width:760px;margin:0 auto;display:grid;gap:12px}
 <nav>
  <div class="in">
   <div class="tabs" role="tablist"><span class="ind" aria-hidden="true"></span>
+   <button id="t-new" role="tab" data-t="new">Új <span class="nb" id="nbN"></span></button>
    <button id="t-art" role="tab" data-t="art">Művészeti</button>
    <button id="t-biz" role="tab" data-t="biz">Vállalkozói</button>
-   <button id="t-con" role="tab" data-t="con">Alvállalkozói lehetőségek</button>
+   <button id="t-con" role="tab" data-t="con">Alvállalkozói</button>
   </div>
   <input id="q" type="search" placeholder="Keresés névre, kiíróra, megjegyzésre…" autocomplete="off">
   <div class="chips" id="chips"></div>
@@ -152,7 +153,9 @@ details p{margin:6px 0}
 }
 :root{interpolate-size:allow-keywords}
 html{scroll-padding-top:84px}
-.ind{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 18px)/3);background:var(--band);border-radius:12px;transform:translateX(calc(var(--i,0)*(100% + 4px)));transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.ind{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 22px)*.8/3.8);background:var(--band);border-radius:12px;transform:translateX(var(--x,0));transition:transform .4s cubic-bezier(.2,.8,.2,1),width .4s cubic-bezier(.2,.8,.2,1)}
+.nb{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:var(--hot);color:#fff;font-size:12px;line-height:20px;vertical-align:1px}.nb:empty{display:none}
+.tag.nw{background:var(--hot);color:#fff}
 #urgent{margin:0 0 18px}
 #urgent h2{font-size:20px;font-weight:700;letter-spacing:-.025em;margin:0 0 10px;display:flex;align-items:center;gap:8px}
 #urgent h2 span{font-size:13px;background:var(--hot);color:#fff;border-radius:999px;padding:2px 9px;letter-spacing:0}
@@ -183,7 +186,7 @@ details[open]::details-content{height:auto}
 .btabs{display:flex;gap:4px;margin-left:auto}
 .btabs button{border:0;background:none;color:#b9b2a6;min-height:40px;padding:0 10px;border-radius:999px;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .3s,color .3s}
 .btabs button[aria-selected=true]{background:#f3efe8;color:#1b1e21}
-@media(max-width:440px){.bl{display:none}.btabs{margin-left:0;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.btabs button{padding:0 4px;font-size:13px}}
+@media(max-width:440px){.bl{display:none}.btabs{margin-left:0;width:100%;display:grid;grid-template-columns:.6fr 1fr 1fr 1fr}.btabs button{padding:0 4px;font-size:13px}}
 </style>
 <main>
  <div id="intro"></div>
@@ -193,7 +196,7 @@ details[open]::details-content{height:auto}
  <div id="list"></div>
  <button id="more" hidden></button>
 </main>
-<div id="bar"><div class="in"><b class="bl">pályázat<span>figyelő</span><i></i></b><div class="btabs"><button type="button" data-t="art">Művészeti</button><button type="button" data-t="biz">Vállalkozói</button><button type="button" data-t="con">Alvállalkozói</button></div></div></div>
+<div id="bar"><div class="in"><b class="bl">pályázat<span>figyelő</span><i></i></b><div class="btabs"><button type="button" data-t="new">Új</button><button type="button" data-t="art">Művészeti</button><button type="button" data-t="biz">Vállalkozói</button><button type="button" data-t="con">Alvállalkozói</button></div></div></div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -206,6 +209,7 @@ const CMARKS=["Megkeresve","Válaszolt","Dolgoztunk együtt","Nem releváns"];
 const SHEET_URL="https://claude.ai/artifact/8xo2iwT8AxyRX3V9LaVkXf";
 
 // Tartalék: a táblázat állapota 2026.12.13-án. Élő kapcsolatnál a táblázatból töltődik.
+const ADDED={"art": {"„70-660 évfordulók” – PTE-MFK fotópályázat 2027 (MAFOSZ V2027/02)": "", "Hong Kong Photobook Dummy Award 2027 – fotókönyv-dummy díj": "", "Az élet apró csodái – CEWE fotópályázat (és CEWE Photo Award 2027)": "", "Gróf Széchényi Ferenc emlékszobor – tervpályázat": "", "NKA Vizuális Művészetek Kollégiuma – filmművészet nyílt pályázat": "", "14. Minoi Nemzetközi Kerámia Verseny (Japán)": "", "16. Nemzetközi Szobrászszimpózium (Skulpturen Rheinland-Pfalz) – szobrászszimpózium, Németország": "", "1% artistique – műalkotás a VetAgro Sup új állatkórházához (Marcy-l'Étoile, Lyon mellett, Franciaország)": "", "Kranj Foto Fest 2027 – fotókiállítási open call, Szlovénia": "", "Istanbul Photo Awards 2027 – nemzetközi sajtófotó-pályázat (Törökország)": "", "Culture Moves Europe – rezidencia-befogadók felhívása": "", "Pécsi József fotóművészeti ösztöndíj 2027": "", "A.P. Art Gallery Annual 2026 – válogatott művészkönyv, nyílt pályázat": "2026-12-14", "Az Új Reneszánsz – 2027 kortárs kiállítás, nyílt pályázat": "", "COEXISTENCE 2027 – közösségi művészrezidencia, Casa Colì (Nápoly mellett, Olaszország)": "", "The ARK – két tartós kültéri szobor, Costa Rica": "", "Noorderlicht Biennale 2027 – fotós open call (Groningen, Hollandia)": "", "EU-COM-E Open Arts Call – részvételi, közösségi művészeti pályázat (Németország / Franciaország / Olaszország)": "", "ortung 15 – nemzetközi művészeti díj és kiállítás „Im Zeichen des Goldes”, Schwabach (Németország)": "", "FUTURES Magyar Tehetségek 2027 – fotográfia (Capa Központ)": "", "Derkovits Gyula képzőművészeti ösztöndíj 2027": "", "X. BICMA – Marratxí Nemzetközi Kerámia Biennálé (Mallorca, Spanyolország)": "", "Kunst vor Ort 2027 – maradandó köztéri mű a mühlheimi Bürgerparkba (Offenbach járás, Németország)": "", "Kunst am Bau – a Bundeswehr Egészségügyi Intézetének új épülete, előcsarnok (Kiel-Kronshagen, Németország)": "", "Palazzo Monti Residency – egyhónapos művészrezidencia, Brescia (Olaszország)": "", "Salzburgi Nemzetközi Nyári Akadémia 2027 – ERSTE Alapítvány ösztöndíjai közép-európai művészeknek, Ausztria": "", "Künstlerstadt Kalbe – Nemzetközi Téli Kampusz 2027 – művészrezidencia, Németország": "", "Fotografia Europea 2027 – open call (Reggio Emilia, Olaszország)": "", "1% artistique – maradandó műalkotás a douarnenezi Jean-Marie Le Bris líceumhoz (Bretagne, Franciaország)": "", "de ateliers – kétéves műtermi program, Amszterdam (Hollandia)": "", "Sculpture Space International Artist Residency 2028 – szobrászrezidencia, USA (Utica, New York)": "", "Sony World Photography Awards 2027 – nemzetközi fotópályázat": "", "La Baldi Residency – művészrezidencia, Grosseto (Toszkána, Olaszország)": "", "Mamidakis Art Prize 2027 – nagyméretű kültéri szobor/installáció, Kréta": "", "Káli Art Inn szoborpályázat 2027": "", "BIALE 2027 – 3. Alentejói Nemzetközi Biennálé, open call (Estremoz és környéke, Portugália)": "", "45. Magyar Sajtófotó Pályázat (2026-ban készült képekre)": "2026-12-14", "73. Vásárhelyi Őszi Tárlat 2027": "", "First Plinth: Public Art Award 2027": "", "Velencei Képzőművészeti Biennále 2028 – Magyar Pavilon pályázat": "", "Művész.ma – „Képzelet Szárnyán” digitális album (festészet, fotó, digitális, szobrászat/kézművesség)": "2026-12-14", "Pollock-Krasner Foundation – egyéni alkotói támogatás (USA, nemzetközi)": "", "XXV. „…Csak tiszta forrásból” – fotópályázat (MAFOSZ V2027/01)": "", "SINOSZ arculati ötletpályázat („Te milyennek látod a SINOSZ-t?”)": "", "AIR InSILo 2027 – hét hetes művészrezidencia, Hollabrunn (Ausztria)": "", "medienfrische_27 – művészrezidencia, Ausztria": "", "The Art of Rebuilding – egyhónapos rezidencia, Krakkó": "", "Luis Ferreira Alves Photography Award 2026 – építészeti fotódíj (Porto, Portugália)": "2026-12-14", "Martinsons Award 2027 – 6. Lett Kerámia Biennálé nemzetközi zsűrizett kiállítása (Daugavpils, Lettország)": "", "Culture Moves Europe – egyéni mobilitási támogatás": "", "MMA Művészeti Ösztöndíjprogram (3 éves)": "", "Esterházy Art Award 2027": "", "NKA Vizuális Művészetek Kollégiuma – képzőművészet nyílt pályázat": "", "Szabó Dezső Művészeti Ösztöndíj 2027": "", "HAB Díj 2026 – alkotói pályázat": "", "WARP Wood Fellowships 2027 & 2028 – fa-szobrász rezidencia, USA (Philadelphia)": "", "Cité internationale des arts, 2—12 rezidenciaprogram – 2–12 hónapos műterem Párizsban (Franciaország)": "", "Kéthetes rezidenciák képzőművészeknek – Burgasz (Bulgária)": "", "The Royal Society of British Artists Open Call 2027 – kiállítás (szobrászat is), Egyesült Királyság": "", "Horizon Európa – kultúra és kreatívipar az egészségért (HERITAGE-04)": "", "Marca Corona Award 2027 – kerámiában megvalósuló művészeti díj, Olaszország": "", "The St. Regis Venice – építészeti installáció open call (Velence, Olaszország)": "", "RPS International Photography Exhibition 168 – nemzetközi fotókiállítás (Egyesült Királyság)": "", "Parallel Voices 2027 – Photometria fotófesztivál open call, Ioannina (Görögország)": "2026-12-14", "Forma viva 2027 – nemzetközi szobrászszimpózium, Szlovénia": "", "XXVI. Országos Érembiennálé, Sopron 2027": "", "OBRAS „What We Can Carry” – háromhetes márványfaragó workshop-rezidencia, Alentejo (Portugália)": "2026-12-14", "EMAF 40 – European Media Art Festival, nemzetközi pályázat (installáció, szobor, helyspecifikus és interaktív mű), Németország": "", "camerAmore 2027 – TIPA nemzetközi fotópályázat": "", "Kőszegi Sajtófotó Pályázat": "", "Leopold Bloom Képzőművészeti Díj 2027": "", "MQ Artist-in-Residence, Bécs": "", "ART CIRCLE Austria 2027 – nyolcnapos művészrezidencia, St. Wolfgang (Ausztria)": "", "COCA Project – Eclipse rezidenciák, Puglia (Olaszország)": "", "Alkotók a természet és a tudomány határterületén – nemzetközi katalógus": "", "NART – művészeti kutatói ösztöndíj és rezidencia, Narva (Észtország)": "", "13. Eurostars Madrid Tower Photography Award – fotópályázat (Madrid, Spanyolország)": "", "Rijksakademie rezidencia 2028 – Amszterdam (Hollandia)": "", "Belfast Photo Festival 2027 – Open Submission (Észak-Írország, Egyesült Királyság)": "2026-12-14", "Digital Stone Project 2027 – robotos kőfaragó rezidencia, Olaszország (Toszkána)": "", "Kreatív Európa – európai együttműködési projektek 2027": "", "Kozma Lajos kézműves iparművészeti ösztöndíj": "", "Der Greif × Belgrade Photo Month 2027 – „Reborn” vetítési open call (Belgrád, Szerbia)": "2026-12-14", "Fény a hétköznapokban – országos képzőművészeti pályázat": "", "World Press Photo Contest 2027 – sajtó- és dokumentarista fotó": ""}, "biz": {"II. kerület – Védett ingatlanok felújításának pénzügyi támogatása (2027-es kiírás)": "2026-12-14", "KEHOP Plusz-4.1.6-25 – Vállalkozások energiahatékonysági hitelprogramja": "", "Józsefváros – Megújuló házak társasházi támogatások 2026/2027": "", "LEADER – Turisztikai vonzerő fejlesztés támogatása (KAP-RD57-056-2-26)": "", "NKA Épített Örökség – műemlék-helyreállítás és restaurálás támogatása": "", "LEADER – Helyi turisztikai kínálat és szolgáltatások fejlesztése (KAP-RD57-026-4-26)": "", "Szellemi alkotások hazai és nemzetközi védelmének támogatása (2025-1.1.1-IPARJOG)": "", "LEADER – Élelmiszeripari és kézműipari termékek előállításának és értékesítésének kisléptékű támogatása (KAP-RD57-057-2-25)": "2026-12-14", "Kamarai Alapok – GFA 2026 (Csongrád-Csanádi Kamara tagi fejlesztési alapja)": "2026-12-14", "Ganz Ábrahám KKV Technológia Plusz Hitelprogram (GINOP Plusz-1.4.3-24)": "", "Józsefváros – épületbiztonsági támogatás társasházaknak (életveszély elhárítása)": "", "LEADER – Helyi termékek piacra jutásának támogatása (KAP-RD57-072-4-26)": "", "Igazságos Átmenet Alap (JTF) KKV Hitelprogram – Baranya, Borsod-Abaúj-Zemplén, Heves (KEHOP Plusz-5.1.0-26)": "", "MFB uniós forrású vállalkozásfinanszírozási programok 2027": "", "Wekerle Plusz Társasházi és Panel Program – energetikai felújítás": "", "XIII. kerület – kamatmentes társasház-felújítási támogatás 2026": "", "GINOP Plusz-2.1.3-24 – KKV-k innovációs képességének támogatása (4. szakasz)": "", "LEADER – Vállalkozásfejlesztés támogatása (KAP-RD57-080-2-25)": "", "LEADER – Helyi energiahatékonysági és fenntarthatósági fejlesztések (KAP-RD57-060-2-26)": "", "LEADER – Turisztikai szolgáltatások fenntartható fejlesztése (KAP-RD57-057-3-25)": "", "Széchenyi Kártya Program MAX+ – folyószámla-, beruházási, mikro- és likviditási hitelek": "", "Egri vár – Tömlöcbástya és Földbástya felújítása": "", "LEADER – Vidéki gazdasági fejlesztések a Mórahalmi járásban (KAP-RD57-045-2-25)": "", "LEADER – Mikrovállalkozások és őstermelők helyi termékeinek fejlesztése (KAP-RD57-056-4-25)": "", "LEADER – Helyi vállalkozások fejlesztésének támogatása (KAP-RD57-023-2-26)": "", "Kamarai Válságkezelési Pályázat 2026 (Csongrád-Csanádi Kamara)": "", "SME Fund – EU támogatás védjegyre, formatervezési mintára, kézműves földrajzi árujelzőre": "", "DIMOP Plusz-1.2.3/A-24 – KKV-k digitalizációja": "", "Pápa – Nagytemplom (Szent István vértanú templom) II. ütemű külső felújítása és homlokzati restaurálása (EKR000759052026)": "2026-12-14", "Ganz Ábrahám KKV Technológia Budapest Plusz Hitelprogram (GINOP Plusz-1.4.4-24)": ""}, "con": {"O és R Építőipari Kft.": "", "DVM Group Kft.": "", "FUTIZO Kft.": "", "Pap Lajos Kőfaragó Kft.": "", "Egri vár bástyafelújítás nyertese (még nincs eredmény)": "", "Nova Burkolat Bt.": "", "Salisbury Régészeti Kft.": "", "Palace Invest Építő Kft.": "", "Kapitelkő": "", "Scabello Ipari és Szolgáltató Bt.": "", "Mester-Építő Kft.": "", "Magyar Nemzeti Vagyonkezelő Zrt. – várgesztesi vár": "2026-12-14", "Kőszegi Szent Jakab-templom homlokzatfelújításának nyertese (még nincs eredmény)": "2026-12-14", "TÉR Generál Kft.": "", "Pápai Nagytemplom külső felújításának nyertese (még nincs eredmény)": "2026-12-14", "Baranyai Műemlék Felújítás": "", "Fenstherm Kontakt Kft.": ""}};
 const SNAP_DATE="2026.12.14.";
 const SNAP={
 art:[
@@ -468,7 +472,7 @@ const SRC=[
 ["KAP – kap.gov.hu hírek és társadalmi egyeztetés", "Megjelent és egyeztetés alatti KAP-felhívások (LEADER, vidéki vállalkozás, helyi termék, kézműipar)", "https://kap.gov.hu/tarsadalmasitas", "Vállalkozói"],
 ["II. kerület – Védett ingatlanok felújításának támogatása", "Évente az I. negyedévben megjelenő kerületi értékvédelmi pályázat – megrendelés-forrás", "https://masodikkerulet.hu/node/44435", "Vállalkozói"]
 ];
-const st={tab:"art",chip:"all",q:"",showHidden:false,live:false,rev:null,data:{art:[],biz:[],con:[]},src:SRC.map(r=>({name:r[0],what:r[1],link:r[2],area:r[3]}))};
+const st={tab:"art",chip:"all",q:"",showHidden:false,live:false,rev:null,data:{art:[],biz:[],con:[]},newList:[],src:SRC.map(r=>({name:r[0],what:r[1],link:r[2],area:r[3]}))};
 try{const s=JSON.parse(localStorage.getItem("pf-ui")||"{}");if(s.tab)st.tab=s.tab;if(s.chip)st.chip=s.chip}catch(e){}
 const save=()=>{try{localStorage.setItem("pf-ui",JSON.stringify({tab:st.tab,chip:st.chip}))}catch(e){}};
 
@@ -482,7 +486,19 @@ const fmtD=s=>{const d=parseD(s);return d?d.toLocaleDateString("hu-HU",{month:"s
 
 const toPub=r=>({row:r[0],name:r[1],due:r[2],cat:r[3],status:r[4],mark:r[5],amt:r[6],who:r[7],by:r[8],link:r[9],note:r[10]});
 const toCon=r=>({row:r[0],name:r[1],type:r[2],mark:r[3],proj:r[4],place:r[5],when:r[6],contact:r[7],link:r[8],note:r[9]});
-const fromSnap=()=>{st.data.art=SNAP.art.map(toPub);st.data.biz=SNAP.biz.map(toPub);st.data.con=SNAP.con.map(toCon)};
+const KN={art:"Művészeti",biz:"Vállalkozói",con:"Alvállalkozói"};
+const isoToday=()=>{const d=today();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const NEW_DAYS=7;
+function tagAll(){
+ const t0=today(),out=[];
+ for(const k of ["art","biz","con"])for(const x of st.data[k]){
+  x.k=k;const a=ADDED[k][x.name];x.added=a===undefined?(st.live?isoToday():""):a;
+  const d=parseD(x.added);if(d&&(t0-d)/864e5<NEW_DAYS)out.push(x);
+ }
+ out.sort((a,b)=>a.added<b.added?1:a.added>b.added?-1:sorter(a,b));
+ st.newList=out;
+}
+const fromSnap=()=>{st.data.art=SNAP.art.map(toPub);st.data.biz=SNAP.biz.map(toPub);st.data.con=SNAP.con.map(toCon);tagAll()};
 
 const cellV=c=>{if(c==null)return"";if(typeof c==="object"){if(c.date)return c.date;if(c.dateTime)return c.dateTime.slice(0,10);if("value" in c)return cellV(c.value);if(c.number!=null)return String(c.number);if(c.markdown)return c.markdown;if(c.name)return c.name;return""}return String(c)};
 const unwrap=res=>{let p=res&&("payload" in res)?res.payload:res;if(typeof p==="string"){try{p=JSON.parse(p)}catch(e){}}if(p&&p.content&&Array.isArray(p.content)){const t=p.content.find(x=>x.type==="text");if(t){try{p=JSON.parse(t.text)}catch(e){}}}if(p&&p.structuredContent)p=p.structuredContent;return p&&p.value?p.value:p};
@@ -503,7 +519,7 @@ async function loadLive(manual){
  if(loading)return;loading=true;const btn=$("reload");btn.disabled=true;btn.textContent="Töltés…";
  try{
   const [a,b,c]=[await readSheet("art"),await readSheet("biz"),await readSheet("con")];
-  st.data={art:a,biz:b,con:c};st.live=true;
+  st.data={art:a,biz:b,con:c};st.live=true;tagAll();
   try{await readSrc()}catch(e){}
   $("fresh").textContent="Élő adat a táblázatból · "+new Date().toLocaleTimeString("hu-HU",{hour:"2-digit",minute:"2-digit"});
   render();if(manual)toast("Frissítve");
@@ -514,12 +530,14 @@ async function loadLive(manual){
 }
 
 const CHIPS={
+ new:[["all","Mind"],["art","Művészeti"],["biz","Vállalkozói"],["con","Alvállalkozói"]],
  art:[["all","Mind"],["soon","Lejár 14 napon belül"],["fav","Érdekel"],["Várható","Hamarosan nyílik"],["Állami / alapítványi támogatás","Támogatás"],["Ösztöndíj","Ösztöndíj"],["Díj / kiállítás","Díj, kiállítás"],["Rezidencia","Rezidencia"],["Köztéri mű / tervpályázat","Köztéri"],["Nemzetközi / EU","Nemzetközi / EU"]],
  biz:[["all","Mind"],["soon","Lejár 14 napon belül"],["fav","Érdekel"],["Várható","Hamarosan nyílik"],["Uniós forrású pályázat","Uniós"],["Hazai vállalkozói pályázat","Hazai"],["Közbeszerzés","Közbeszerzés"],["Megrendelés-lehetőség","Megrendelés"],["3d","3D"]],
  con:[["all","Mind"],["Megkeresendő","Megkeresendő"],["Megkeresve","Megkeresve"],["Válaszolt","Válaszolt"],["Dolgoztunk együtt","Dolgoztunk együtt"]]
 };
 
 const INTRO={
+ new:`<b>Mit gyűjt ez a fül?</b><p>Az <strong>elmúlt 7 napban felvett</strong> tételeket mindhárom fülről, a legújabb elöl. Minden kártyán látszik, melyik fülre került és mikor. A reggeli keresés új találatai ide is bekerülnek.</p>`,
  art:`<b>Mit gyűjt ez a fül?</b><p>Mindent, amire <strong>alkotóként</strong> pályázhatsz, itthon és külföldön: állami és alapítványi alkotói támogatások (NKA, Csoóri), ösztöndíjak (Derkovits, MMA, Pécsi József), díjak és kiállítási open callok, <strong>köztéri szobor- és emlékműpályázatok</strong>, alkotótelepek, szobrászszimpóziumok, rezidenciák – a fotózást is beleértve.</p><p>Csak a most nyitott vagy hamarosan nyíló felhívások szerepelnek; minden reggel frissül.</p>`,
  biz:`<b>Mit gyűjt ez a fül?</b><p>Amit <strong>egyéni vállalkozóként, átalányadózóként</strong> megpályázhatsz vagy elvállalhatsz: hazai és uniós vállalkozói támogatások, kedvezményes hitelek (MFB, Széchenyi Kártya, LEADER, kamarák), <strong>közbeszerzések</strong>, valamint <strong>megrendelést hozó pályázatok</strong> – pl. társasházi homlokzatfelújítások és műemlék-helyreállítások, ahol kőfaragóra, épületszobrászra lesz szükség.</p><p>A „Kinek szól” résznél mindig ott van, mire figyelj (létszám, lezárt év, terület). Minden reggel frissül.</p>`,
  con:`<b>Kiknél szerezhetsz alvállalkozói munkát?</b><p>Ez a fül azokat a vállalkozásokat gyűjti össze, amelyek <strong>közbeszerzést nyertek</strong> műemléki, kastély-, vár-, templom- vagy köztéri felújításra, illetve díszletgyártásra. Egyéni vállalkozóként ilyen nagy munkát közvetlenül nem nyerhetsz el, de a nyertes cégeknek gyakran kell kőfaragó, épületszobrász alvállalkozó, ezért <strong>náluk érdemes próbálkozni</strong>.</p><p>Melléjük kerülnek a műemlékes kőfaragó és restaurátor cégek, valamint a felújításra pénzt nyert tulajdonosok is. Keresd meg őket egy rövid bemutatkozással és referenciafotókkal, és jelöld itt, hol tartasz velük.</p>`
@@ -548,6 +566,7 @@ function match(x){
  if(q&&!Object.values(x).join(" ").toLowerCase().includes(q))return false;
  if(!st.showHidden&&x.mark==="Nem releváns")return false;
  const c=st.chip;if(c==="all")return true;
+ if(st.tab==="new")return x.k===c;
  if(st.tab==="con")return x.mark===c;
  if(c==="soon"){const d=daysLeft(x.due);return d!=null&&d>=0&&d<=14}
  if(c==="fav")return x.mark==="Érdekel";
@@ -558,6 +577,7 @@ function match(x){
 const sorter=(a,b)=>{const da=daysLeft(a.due),db=daysLeft(b.due);if(da==null&&db==null)return a.row-b.row;if(da==null)return 1;if(db==null)return -1;return da-db};
 
 const IC_CLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="hand" d="M12 7v5l3 2"/></svg>';const IC_LOOP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14.3 4.9"/><path d="M4 12A8 8 0 0 1 18.3 7.1"/><path d="M18.5 3v4.2h-4.2"/><path d="M5.5 21v-4.2h4.2"/></svg>';
+const newTag=x=>st.tab==="new"?`<span class="tag nw">${esc(KN[x.k])} · felvéve ${esc(fmtD(x.added))}</span>`:"";
 function pubCard(x){
  const d=daysLeft(x.due);
  let due;
@@ -566,13 +586,13 @@ function pubCard(x){
  else due=`<div class="due ${d<=3?"hot":d<=14?"soon":"ok"}"><b>${d}</b><span>nap · ${esc(fmtD(x.due))}</span></div>`;
  const link=safeUrl(x.link);
  const stTag=x.status==="Várható"?"v":x.status==="Nyitott"?"n":"";
- return `<article class="card${x.mark==="Érdekel"?" fav":""}" id="c-${st.tab}-${x.row}">${due}<div>
+ return `<article class="card${x.mark==="Érdekel"?" fav":""}" id="c-${x.k||st.tab}-${x.row}">${due}<div>
  <h3>${esc(x.name)}</h3><p class="who">${esc(x.by)}</p>
  ${x.amt?`<p class="amt">${esc(x.amt)}</p>`:""}
- <div class="tags"><span class="tag ${stTag}">${esc(x.status)}</span><span class="tag k" style="--k:${CATC[x.cat]||"#9a9388"}">${esc(x.cat)}</span>${/HITEL/.test(x.note||"")?'<span class="tag">Hitel</span>':""}${/3D/.test(x.note||"")?'<span class="tag c">3D</span>':""}</div>
+ <div class="tags">${newTag(x)}<span class="tag ${stTag}">${esc(x.status)}</span><span class="tag k" style="--k:${CATC[x.cat]||"#9a9388"}">${esc(x.cat)}</span>${/HITEL/.test(x.note||"")?'<span class="tag">Hitel</span>':""}${/3D/.test(x.note||"")?'<span class="tag c">3D</span>':""}</div>
  ${(x.who||x.note)?`<details><summary>Kinek szól, mire figyelj</summary>${x.who?`<p><b>Kinek:</b> ${esc(x.who)}</p>`:""}${x.note?`<p>${esc(x.note)}</p>`:""}</details>`:""}
  <div class="acts">${link?`<a class="go" href="${esc(link)}" target="_blank" rel="noopener">Megnyitom</a>`:""}
- <div class="seg" role="group" aria-label="Saját jelölés">${MARKS.map(m=>`<button class="${st.pop===st.tab+"-"+x.row+"-"+m?"pop":""}" data-k="${st.tab}" data-r="${x.row}" data-m="${esc(m)}" aria-pressed="${x.mark===m}">${x.mark===m?"✓ ":""}${esc(m)}</button>`).join("")}</div></div>
+ <div class="seg" role="group" aria-label="Saját jelölés">${MARKS.map(m=>`<button class="${st.pop===(x.k||st.tab)+"-"+x.row+"-"+m?"pop":""}" data-k="${x.k||st.tab}" data-r="${x.row}" data-m="${esc(m)}" aria-pressed="${x.mark===m}">${x.mark===m?"✓ ":""}${esc(m)}</button>`).join("")}</div></div>
  </div>${tl(d)}</article>`;
 }
 function conCard(x){
@@ -580,7 +600,7 @@ function conCard(x){
  return `<article class="card con"><div>
  <h3>${esc(x.name)}</h3><p class="who">${esc([x.type,x.place].filter(Boolean).join(" · "))}</p>
  ${x.proj?`<p class="amt">${esc(x.proj)}</p>`:""}
- <div class="tags"><span class="tag">${esc(x.mark||"Megkeresendő")}</span>${x.when?`<span class="tag">${esc(x.when)}</span>`:""}</div>
+ <div class="tags">${newTag(x)}<span class="tag">${esc(x.mark||"Megkeresendő")}</span>${x.when?`<span class="tag">${esc(x.when)}</span>`:""}</div>
  ${(x.contact||x.note)?`<details><summary>Elérhetőség, megjegyzés</summary>${x.contact?`<p><b>Elérhetőség:</b> ${esc(x.contact)}</p>`:""}${x.note?`<p>${esc(x.note)}</p>`:""}</details>`:""}
  <div class="acts">${link?`<a class="go" href="${esc(link)}" target="_blank" rel="noopener">Forrás</a>`:""}
  <div class="seg" role="group" aria-label="Állapot">${CMARKS.map(m=>`<button class="${st.pop==="con-"+x.row+"-"+m?"pop":""}" data-k="con" data-r="${x.row}" data-m="${esc(m)}" aria-pressed="${x.mark===m}">${x.mark===m?"✓ ":""}${esc(m)}</button>`).join("")}</div></div>
@@ -588,8 +608,9 @@ function conCard(x){
 }
 
 function render(){
- for(const t of ["art","biz","con"])$("t-"+t).setAttribute("aria-selected",st.tab===t);
- document.querySelector(".tabs").style.setProperty("--i",["art","biz","con"].indexOf(st.tab));
+ for(const t of ["new","art","biz","con"])$("t-"+t).setAttribute("aria-selected",st.tab===t);
+ {const tb=$("t-"+st.tab),ind=document.querySelector(".ind");ind.style.width=tb.offsetWidth+"px";ind.style.setProperty("--x",(tb.offsetLeft-5)+"px")}
+ $("nbN").textContent=st.newList.length||"";
  for(const b of document.querySelectorAll("#bar [data-t]"))b.setAttribute("aria-selected",b.dataset.t===st.tab);
  renderUrgent();
  if(!CHIPS[st.tab].some(c=>c[0]===st.chip))st.chip="all";
@@ -597,13 +618,13 @@ function render(){
  const chip=([k,l])=>`<button data-c="${esc(k)}" aria-pressed="${st.chip===k}">${esc(l)}</button>`;
  $("chips").innerHTML=`<div class="cg"><span>${st.tab==="con"?"Állapot":"Szűrés"}</span>${cl.slice(0,cut).map(chip).join("")}</div>`+(cut<cl.length?`<div class="cg"><span>Téma</span>${cl.slice(cut).map(chip).join("")}</div>`:"");
  $("intro").innerHTML=INTRO[st.tab];
- const src=st.data[st.tab];
+ const src=st.tab==="new"?st.newList:st.data[st.tab];
  let items=src.filter(match);
- if(st.tab!=="con")items.sort(sorter);
+ if(st.tab!=="con"&&st.tab!=="new")items.sort(sorter);
  const hidden=src.filter(x=>x.mark==="Nem releváns").length;
  const lab=(CHIPS[st.tab].find(c=>c[0]===st.chip)||[])[1];
- $("msg").innerHTML=esc(`${items.length} tétel`+(st.tab!=="con"?" · határidő szerint":""))+(st.chip!=="all"?` · szűrő: <b>${esc(lab)}</b> <button id="clr" type="button">✕ Összes mutatása (${src.filter(x=>st.showHidden||x.mark!=="Nem releváns").length})</button>`:"");
- $("list").innerHTML=items.length?items.map(st.tab==="con"?conCard:pubCard).join(""):`<p class="empty">Nincs a szűrésnek megfelelő tétel.</p>`;
+ $("msg").innerHTML=esc(`${items.length} tétel`+(st.tab==="new"?` · az elmúlt ${NEW_DAYS} napban felvéve, a legújabb elöl`:st.tab!=="con"?" · határidő szerint":""))+(st.chip!=="all"?` · szűrő: <b>${esc(lab)}</b> <button id="clr" type="button">✕ Összes mutatása (${src.filter(x=>st.showHidden||x.mark!=="Nem releváns").length})</button>`:"");
+ $("list").innerHTML=items.length?items.map(x=>(x.k||st.tab)==="con"?conCard(x):pubCard(x)).join(""):`<p class="empty">${st.tab==="new"&&!st.newList.length?`Az elmúlt ${NEW_DAYS} napban nem került fel új tétel.`:"Nincs a szűrésnek megfelelő tétel."}</p>`;
  const more=$("more");
  if(hidden){more.hidden=false;more.textContent=st.showHidden?"Nem releváns tételek elrejtése":`${hidden} nem releváns tétel megjelenítése`}else more.hidden=true;
  stats();
@@ -617,7 +638,7 @@ async function readSrc(){
  if(o.length)st.src=o;
 }
 const CON_RE=/közbeszerz|EKR|TED|Építők|Örökség|Épített|díszlet|társasház/i;
-function srcFor(t){return st.src.filter(s=>t==="con"?CON_RE.test(s.name+" "+s.what):(s.area===(t==="art"?"Művészeti":"Vállalkozói")||s.area==="Mindkettő"))}
+function srcFor(t){if(t==="new")return st.src;return st.src.filter(s=>t==="con"?CON_RE.test(s.name+" "+s.what):(s.area===(t==="art"?"Művészeti":"Vállalkozói")||s.area==="Mindkettő"))}
 function renderSrc(){
  const l=srcFor(st.tab);
  $("srcsum").textContent=`Figyelt források (${l.length}) – honnan gyűjtöm`;
@@ -647,6 +668,7 @@ async function setMark(key,row,m){
  }catch(e){item.mark=prev;render();toast("Nem sikerült menteni. Próbáld újra később.")}
 }
 
+addEventListener("resize",()=>{const tb=$("t-"+st.tab),ind=document.querySelector(".ind");if(tb){ind.style.width=tb.offsetWidth+"px";ind.style.setProperty("--x",(tb.offsetLeft-5)+"px")}});
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;switchTab(b.dataset.t,false)});
 const bar=$("bar");bar.inert=true;
 bar.addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;switchTab(b.dataset.t,true)});
