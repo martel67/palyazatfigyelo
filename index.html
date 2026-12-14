@@ -153,8 +153,7 @@ details p{margin:6px 0}
 :root{interpolate-size:allow-keywords}
 html{scroll-padding-top:84px}
 .ind{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 22px)*.8/3.8);background:var(--band);border-radius:12px;transform:translateX(var(--x,0));transition:transform .4s cubic-bezier(.2,.8,.2,1),width .4s cubic-bezier(.2,.8,.2,1)}
-.nb{position:absolute;top:-7px;right:-3px;min-width:21px;height:21px;padding:0 6px;border-radius:999px;background:#ff8a1f;color:#1b1206;font-size:12px;font-weight:700;line-height:21px;text-align:center;box-shadow:0 0 0 2px var(--bg),0 0 10px 2px rgba(255,138,31,.75);animation:nbglow 2.4s ease-in-out infinite}.nb:empty{display:none}
-@keyframes nbglow{50%{box-shadow:0 0 0 2px var(--bg),0 0 16px 5px rgba(255,138,31,.95)}}
+.nb{position:absolute;top:-8px;right:-2px;padding:0 7px;border-radius:999px;background:#2a2118;border:1px solid #ff8a1f;color:#ffa552;font-size:11px;font-weight:600;line-height:18px;white-space:nowrap;box-shadow:0 0 6px rgba(255,138,31,.35)}.nb:empty{display:none}
 .tag.nw{background:#ff8a1f;color:#1b1206;font-weight:600}
 .chips button.nwc{border-color:#ff8a1f;color:#ff8a1f}.chips button.nwc[aria-pressed=true]{background:#ff8a1f;color:#1b1206;border-color:#ff8a1f}
 #urgent{margin:0 0 18px}
@@ -608,7 +607,7 @@ function render(){
  if(!SHEET[st.tab])st.tab="art";
  for(const t of ["art","biz","con"])$("t-"+t).setAttribute("aria-selected",st.tab===t);
  {const tb=$("t-"+st.tab),ind=document.querySelector(".ind");ind.style.width=tb.offsetWidth+"px";ind.style.setProperty("--x",(tb.offsetLeft-5)+"px")}
- for(const t of ["art","biz","con"])$("nb-"+t).textContent=st.data[t].filter(x=>x.isNew&&x.mark!=="Nem releváns").length||"";
+ for(const t of ["art","biz","con"]){const n=st.data[t].filter(x=>x.isNew&&x.mark!=="Nem releváns").length;$("nb-"+t).textContent=n?n+" új":""}
  for(const b of document.querySelectorAll("#bar [data-t]"))b.setAttribute("aria-selected",b.dataset.t===st.tab);
  renderUrgent();
  if(!CHIPS[st.tab].some(c=>c[0]===st.chip))st.chip="all";
