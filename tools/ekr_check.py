@@ -44,7 +44,10 @@ for w in WORDS:
         dl = x.get("eljarasAjanlatteteliHatarido")
         if not dl or "felhívás" not in (x.get("hirdetmenyTipusa") or "").lower():
             continue
-        if datetime.datetime.fromisoformat(dl.replace("+0000", "+00:00")) <= now:
+        # Az EKR-lista a hirdetmény EREDETI határidejét adja; meghosszabbításnál ez már elmúlt lehet.
+        # Ezért a legfeljebb 45 napja lejártakat is visszaadjuk, ellenőrzendőként.
+        lejart = datetime.datetime.fromisoformat(dl.replace("+0000", "+00:00")) <= now
+        if lejart and datetime.datetime.fromisoformat(dl.replace("+0000", "+00:00")) <= now - datetime.timedelta(days=45):
             continue
         key = x["hirdetmenyEKRazonosito"].split("/")[0]
         if key in seen:
@@ -59,6 +62,7 @@ for w in WORDS:
             "hirdetmeny_id": x.get("id"),
             "link": f"https://ekr.gov.hu/portal/kozbeszerzes/eljarasok/{key}/reszletek",
             "kulcsszavak": [],
+            "hatarido_ellenorizendo": lejart,
         })
         if w not in item["kulcsszavak"]:
             item["kulcsszavak"].append(w)
