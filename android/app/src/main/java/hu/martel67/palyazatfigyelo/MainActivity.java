@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -36,6 +37,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         web.setBackgroundColor(0xFF141618);
+        web.addJavascriptInterface(new ShareBridge(), "AndroidShare");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -68,6 +70,22 @@ public class MainActivity extends Activity {
 
         if (saved != null) web.restoreState(saved);
         else web.loadUrl(HOME);
+    }
+
+    private class ShareBridge {
+        @JavascriptInterface
+        public void share(String title, String text) {
+            runOnUiThread(() -> {
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("text/plain");
+                send.putExtra(Intent.EXTRA_SUBJECT, title);
+                send.putExtra(Intent.EXTRA_TEXT, text);
+                try {
+                    startActivity(Intent.createChooser(send, "Megosztás"));
+                } catch (ActivityNotFoundException ignored) {
+                }
+            });
+        }
     }
 
     private void reload() {

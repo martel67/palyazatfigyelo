@@ -172,6 +172,16 @@ a.mini.hot b{color:#ff6a4a}
 .due.hot::after{content:"";position:absolute;inset:-5px;border-radius:18px;border:2px solid var(--hot);animation:pulse 1.8s ease-out infinite;pointer-events:none}
 @keyframes pulse{from{opacity:.8;transform:scale(.94)}to{opacity:0;transform:scale(1.14)}}
 .card.fav{box-shadow:0 0 0 2px var(--hot),0 10px 24px -18px #0006}
+.shr{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid #3a3f44;background:#1e2124;color:#f3efe8;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.shr:active{transform:scale(.96)}.shr svg{width:16px;height:16px}
+.card.shared{position:relative;box-shadow:0 0 0 2px #ff8a1f,0 0 28px -4px #ff8a1f99;animation:shglow 1.6s ease-in-out 4;z-index:1}
+.card.shared::before{content:"Ezt küldték neked";position:absolute;top:-12px;left:16px;padding:3px 10px;border-radius:999px;background:#ff8a1f;color:#141618;font-size:12px;font-weight:700;letter-spacing:.02em;animation:shpop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes shglow{0%,100%{box-shadow:0 0 0 2px #ff8a1f,0 0 28px -4px #ff8a1f99;transform:none}50%{box-shadow:0 0 0 4px #ffa552,0 0 48px 4px #ff8a1fcc;transform:scale(1.015)}}
+@keyframes shpop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+#shbar{position:relative;margin:0 0 12px;padding:10px 14px;border-radius:14px;background:#2a2118;border:1px solid #ff8a1f;color:#ffa552;font-weight:600;cursor:pointer;animation:shpop .5s ease}
+#shmenu{position:fixed;inset:auto 0 0 0;z-index:40;background:#1e2124;border-top:1px solid #3a3f44;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;box-shadow:0 -12px 30px #0009}
+#shmenu a,#shmenu button{display:block;text-align:left;padding:12px 14px;border-radius:12px;background:#26292d;color:#f3efe8;text-decoration:none;font:inherit;font-weight:600;border:0}
+#shmenu p{margin:0 0 4px;color:#b9b2a6;font-size:13px}
 .card:target{box-shadow:0 0 0 3px var(--hot),0 10px 24px -18px #0006}
 .seg button.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:none}}
@@ -630,8 +640,8 @@ async function loadLive(manual){
 }
 
 const CHIPS={
- art:[["all","Mind"],["new","Új"],["soon","Lejár 14 napon belül"],["fav","Érdekel"],["Várható","Hamarosan nyílik"]],
- biz:[["all","Mind"],["new","Új"],["soon","Lejár 14 napon belül"],["fav","Érdekel"],["Várható","Hamarosan nyílik"]],
+ art:[["all","Mind"],["new","Új"],["soon","Lejár 14 napon belül"],["Várható","Hamarosan nyílik"]],
+ biz:[["all","Mind"],["new","Új"],["soon","Lejár 14 napon belül"],["Várható","Hamarosan nyílik"]],
  con:[["all","Mind"],["new","Új"],["Megkeresendő","Megkeresendő"],["Megkeresve","Megkeresve"],["Válaszolt","Válaszolt"],["Dolgoztunk együtt","Dolgoztunk együtt"]]
 };
 
@@ -684,27 +694,54 @@ function pubCard(x){
  else due=`<div class="due ${d<=3?"hot":d<=14?"soon":"ok"}"><b>${d}</b><span>nap · ${esc(fmtD(x.due))}</span></div>`;
  const link=safeUrl(x.link);
  const stTag=x.status==="Várható"?"v":x.status==="Nyitott"?"n":"";
- return `<article class="card${x.mark==="Érdekel"?" fav":""}" id="c-${x.k||st.tab}-${x.row}">${due}<div>
+ return `<article class="card${st.shared===shareId(x)?" shared":""}" id="c-${x.k||st.tab}-${x.row}" data-h="${shareId(x)}">${due}<div>
  <h3>${esc(x.name)}</h3><p class="who">${esc(x.by)}</p>
  ${x.amt?`<p class="amt">${esc(x.amt)}</p>`:""}
  <div class="tags">${newTag(x)}<span class="tag ${stTag}">${esc(x.status)}</span><span class="tag k" style="--k:${CATC[x.cat]||"#9a9388"}">${esc(x.cat)}</span>${/HITEL/.test(x.note||"")?'<span class="tag">Hitel</span>':""}${/3D/.test(x.note||"")?'<span class="tag c">3D</span>':""}</div>
  ${(x.who||x.note)?`<details><summary>Kinek szól, mire figyelj</summary>${x.who?`<p><b>Kinek:</b> ${esc(x.who)}</p>`:""}${x.note?`<p>${esc(x.note)}</p>`:""}</details>`:""}
  <div class="acts">${link?`<a class="go" href="${esc(link)}" target="_blank" rel="noopener">Megnyitom</a>`:""}
- <div class="seg" role="group" aria-label="Saját jelölés">${MARKS.map(m=>`<button class="${st.pop===(x.k||st.tab)+"-"+x.row+"-"+m?"pop":""}" data-k="${x.k||st.tab}" data-r="${x.row}" data-m="${esc(m)}" aria-pressed="${x.mark===m}">${x.mark===m?"✓ ":""}${esc(m)}</button>`).join("")}</div></div>
+ ${shareBtn(x)}</div>
  </div>${tl(d)}</article>`;
 }
 function conCard(x){
  const link=safeUrl(x.link);
- return `<article class="card con"><div>
+ return `<article class="card con${st.shared===shareId(x)?" shared":""}" data-h="${shareId(x)}"><div>
  <h3>${esc(x.name)}</h3><p class="who">${esc([x.type,x.place].filter(Boolean).join(" · "))}</p>
  ${x.proj?`<p class="amt">${esc(x.proj)}</p>`:""}
  <div class="tags">${newTag(x)}<span class="tag">${esc(x.mark||"Megkeresendő")}</span>${x.when?`<span class="tag">${esc(x.when)}</span>`:""}</div>
  ${(x.contact||x.note)?`<details><summary>Elérhetőség, megjegyzés</summary>${x.contact?`<p><b>Elérhetőség:</b> ${esc(x.contact)}</p>`:""}${x.note?`<p>${esc(x.note)}</p>`:""}</details>`:""}
  <div class="acts">${link?`<a class="go" href="${esc(link)}" target="_blank" rel="noopener">Forrás</a>`:""}
- <div class="seg" role="group" aria-label="Állapot">${CMARKS.map(m=>`<button class="${st.pop==="con-"+x.row+"-"+m?"pop":""}" data-k="con" data-r="${x.row}" data-m="${esc(m)}" aria-pressed="${x.mark===m}">${x.mark===m?"✓ ":""}${esc(m)}</button>`).join("")}</div></div>
+ <div class="seg" role="group" aria-label="Állapot">${CMARKS.map(m=>`<button class="${st.pop==="con-"+x.row+"-"+m?"pop":""}" data-k="con" data-r="${x.row}" data-m="${esc(m)}" aria-pressed="${x.mark===m}">${x.mark===m?"✓ ":""}${esc(m)}</button>`).join("")}</div>${shareBtn(x)}</div>
  </div></article>`;
 }
 
+const SHARE_BASE="https://martel67.github.io/palyazatfigyelo/";
+function hid(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
+function shareId(x){return (x.k||st.tab)+"-"+hid(x.name||"")}
+const IC_SHARE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
+function shareBtn(x){return `<button class="shr" type="button" data-share="${esc(shareId(x))}">${IC_SHARE}Megosztás</button>`}
+function findShared(id){for(const t of ["art","biz","con"]){const x=(st.data[t]||[]).find(y=>shareId(y)===id);if(x)return [t,x]}return null}
+async function doShare(id){
+ const f=findShared(id);if(!f)return;const x=f[1];
+ const url=SHARE_BASE+"?p="+encodeURIComponent(id);
+ const d=x.due?" – határidő: "+fmtD(x.due):"";
+ const text=`${x.name}${d}`;
+ if(window.AndroidShare&&AndroidShare.share){try{AndroidShare.share(x.name,text+"\n"+url);return}catch(e){}}
+ if(navigator.share){try{await navigator.share({title:x.name,text,url});return}catch(e){if(e&&e.name==="AbortError")return}}
+ const m=document.createElement("div");m.id="shmenu";const enc=encodeURIComponent;
+ m.innerHTML=`<p>${esc(x.name)}</p><button type="button" data-a="copy">Link másolása</button><a href="mailto:?subject=${enc(x.name)}&body=${enc(text+"\n\n"+url)}">E-mail</a><a href="fb-messenger://share/?link=${enc(url)}">Messenger</a><a href="https://wa.me/?text=${enc(text+" "+url)}" target="_blank" rel="noopener">WhatsApp</a><button type="button" data-a="x">Mégse</button>`;
+ const close=()=>m.remove();
+ m.addEventListener("click",async e=>{const a=e.target.closest("[data-a]");if(e.target.closest("a"))setTimeout(close,300);if(!a)return;if(a.dataset.a==="copy"){try{await navigator.clipboard.writeText(url);toast("Link kimásolva – illeszd be bárhova.")}catch(_){prompt("Másold ki a linket:",url)}}close()});
+ document.getElementById("shmenu")?.remove();document.body.appendChild(m);
+}
+function showShared(){
+ if(!st.shared)return;const f=findShared(st.shared);if(!f)return;
+ if(st.tab!==f[0]){st.tab=f[0]}st.chip="all";st.q="";const q=$("q");if(q)q.value="";render();
+ let b=$("shbar");if(!b){b=document.createElement("div");b.id="shbar";$("list").before(b);b.addEventListener("click",goShared)}
+ b.textContent="Neked küldték: "+f[1].name+" – ugrás oda ↓";
+ setTimeout(goShared,450);
+}
+function goShared(){const c=document.querySelector(`.card[data-h="${CSS.escape(st.shared)}"]`);if(!c)return;c.classList.remove("shared");void c.offsetWidth;c.classList.add("shared");c.scrollIntoView({behavior:RM?"auto":"smooth",block:"center"})}
 function render(){
  if(!SHEET[st.tab])st.tab="art";
  for(const t of ["art","biz","con"])$("t-"+t).setAttribute("aria-selected",st.tab===t);
@@ -782,13 +819,14 @@ $("more").addEventListener("click",()=>{st.showHidden=!st.showHidden;render()});
 $("reload").addEventListener("click",()=>{if(mcp)loadLive(true);else toast("Élő frissítés csak a Claude-ban megnyitva működik.")});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&mcp)loadLive()});
 setInterval(()=>{if(mcp&&document.visibilityState==="visible")loadLive()},5*60*1000);
-$("list").addEventListener("click",e=>{const b=e.target.closest(".seg button");if(!b)return;setMark(b.dataset.k,+b.dataset.r,b.dataset.m)});
+$("list").addEventListener("click",e=>{const sh=e.target.closest("[data-share]");if(sh){doShare(sh.dataset.share);return}const b=e.target.closest(".seg button");if(!b)return;setMark(b.dataset.k,+b.dataset.r,b.dataset.m)});
 
 const fitLogo=()=>{const h=$("logo");const W=h.clientWidth;if(!W)return;const sp=[...h.children];sp.forEach(s=>s.style.fontSize="100px");const m=Math.max(...sp.map(s=>s.getBoundingClientRect().width));if(m)sp.forEach(s=>s.style.fontSize=(100*W/m).toFixed(2)+"px")};
 const roLogo=new ResizeObserver(fitLogo);roLogo.observe($("logo"));
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitLogo);
 fitLogo();
-fromSnap();render();
+try{const sp=new URLSearchParams(location.search).get("p")||new URLSearchParams(location.hash.slice(1)).get("p");if(sp)st.shared=sp}catch(e){}
+fromSnap();render();if(st.shared)showShared();
 $("fresh").textContent="Mentett adat ("+SNAP_DATE+") · kapcsolódás a táblázathoz…";
 if(window.claude&&window.claude.use){
  window.claude.use("mcp").then(m=>{mcp=m;if(m)loadLive();else $("fresh").textContent="Mentett adat ("+SNAP_DATE+") – élő frissítés bejelentkezve érhető el."}).catch(()=>{$("fresh").textContent="Mentett adat (2026.12.13.)"});
