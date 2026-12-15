@@ -641,7 +641,7 @@ async function loadLive(manual){
 }
 
 const CHIPS={
- art:[["all","Mind"],["new","Új"],["soon","Lejár 14 napon belül"],["Várható","Hamarosan nyílik"]],
+ art:[["all","Mind"],["new","Új"],["t:koz","Köztéri mű, szobor"],["t:szim","Szimpózium"],["t:rez","Rezidencia"],["t:open","Open call, kiállítás"],["t:dij","Díj, verseny"],["t:osz","Ösztöndíj, támogatás"],["t:inst","Installáció, fény, díszlet"],["t:foto","Fotó"],["t:hu","Itthon"],["t:kulf","Külföld"]],
  biz:[["all","Mind"],["new","Új"],["soon","Lejár 14 napon belül"],["Várható","Hamarosan nyílik"]],
  con:[["all","Mind"],["new","Új"],["Megkeresendő","Megkeresendő"],["Megkeresve","Megkeresve"],["Válaszolt","Válaszolt"],["Dolgoztunk együtt","Dolgoztunk együtt"]]
 };
@@ -652,6 +652,17 @@ const INTRO={
  con:`<b>Kiknél szerezhetsz alvállalkozói munkát?</b><p>Ez a fül azokat a vállalkozásokat gyűjti össze, amelyek <strong>közbeszerzést nyertek</strong> műemléki, kastély-, vár-, templom- vagy köztéri felújításra, illetve díszletgyártásra. Egyéni vállalkozóként ilyen nagy munkát közvetlenül nem nyerhetsz el, de a nyertes cégeknek gyakran kell kőfaragó, épületszobrász alvállalkozó, ezért <strong>náluk érdemes próbálkozni</strong>.</p><p>Melléjük kerülnek a műemlékes kőfaragó és restaurátor cégek, valamint a felújításra pénzt nyert tulajdonosok is. Keresd meg őket egy rövid bemutatkozással és referenciafotókkal, és jelöld itt, hol tartasz velük.</p>`
 };
 const CATC={"Állami / alapítványi támogatás":"#1f4fb8","Ösztöndíj":"#8a3ffc","Díj / kiállítás":"#d6336c","Rezidencia":"#0b8a8a","Köztéri mű / tervpályázat":"#e5482b","Nemzetközi / EU":"#d99a00","Hazai vállalkozói pályázat":"#1f4fb8","Uniós forrású pályázat":"#d99a00","Közbeszerzés":"#e5482b","Megrendelés-lehetőség":"#0b8a8a"};
+const THEME={
+ koz:/köztéri|public art|emlékm[űü]|szobor(?!ász)|szobrot|kunst am bau|kunst im öffentlichen|1 ?% artistique|2 ?% per l|tervpályázat|monument|érme/i,
+ szim:/szimpózium|symposi|simposio|simpósio/i,
+ rez:/rezidenci|residen|residenz|residência|alkotótelep|alkotóház|\bAiR\b|műterem/i,
+ open:/open call|kiállítás|exhibition|ausstellung|biennál|biennale|triennál|fesztivál|festival|tárlat|salon|szalon/i,
+ dij:/(?<!ösztön)díj|prize|award|preis|premio|prix|prémio|verseny|competition|concorso|wettbewerb|certamen/i,
+ osz:/ösztöndíj|támogatás|grant|stipend|fellowship|scholarship|alkotói|NKA|mobilit/i,
+ inst:/installáci|installation|fény|light|licht|díszlet|land ?art|tér(?:i)? ?install|plasztik/i,
+ foto:/fotó|photo|foto|FOTÓ/i
+};
+function themeOf(x,k){if(k==="hu")return x.cat!=="Nemzetközi / EU";if(k==="kulf")return x.cat==="Nemzetközi / EU";const t=THEME[k];if(!t)return false;if(k==="foto")return t.test(x.name)||/^FOTÓ/.test(x.note||"");return t.test(x.name+" "+(x.cat||""))}
 const KW={
  "Rezidencia":/rezidenci|residen|\bAiR\b|alkotótelep|szimpózium|symposium/i,
  "Ösztöndíj":/ösztöndíj|scholarship|fellowship/i,
@@ -677,6 +688,7 @@ function match(x){
  const c=st.chip;if(c==="all")return true;
  if(c==="new")return x.isNew;
  if(st.tab==="con")return x.mark===c;
+ if(c.startsWith("t:"))return themeOf(x,c.slice(2));
  if(c==="soon"){const d=daysLeft(x.due);return d!=null&&d>=0&&d<=14}
  if(c==="fav")return x.mark==="Érdekel";
  if(c==="3d")return /3D/.test(x.note||"");
@@ -753,9 +765,9 @@ function render(){
  for(const b of document.querySelectorAll("#bar [data-t]"))b.setAttribute("aria-selected",b.dataset.t===st.tab);
  renderUrgent();
  if(!CHIPS[st.tab].some(c=>c[0]===st.chip))st.chip="all";
- const cl=CHIPS[st.tab],cut=st.tab==="con"?cl.length:5;
+ const cl=CHIPS[st.tab],cut=st.tab==="con"?cl.length:st.tab==="art"?2:5;
  const nN=st.data[st.tab].filter(x=>x.isNew).length;
- const chip=([k,l])=>`<button data-c="${esc(k)}"${k==="new"?' class="nwc"':""} aria-pressed="${st.chip===k}">${esc(k==="new"?`${l} (${nN})`:l)}</button>`;
+ const chip=([k,l])=>`<button data-c="${esc(k)}"${k==="new"?' class="nwc"':""} aria-pressed="${st.chip===k}">${esc(k==="new"?`${l} (${nN})`:k.startsWith("t:")?`${l} (${st.data[st.tab].filter(x=>themeOf(x,k.slice(2))&&(st.showHidden||x.mark!=="Nem releváns")).length})`:l)}</button>`;
  $("chips").innerHTML=`<div class="cg"><span>${st.tab==="con"?"Állapot":"Szűrés"}</span>${cl.slice(0,cut).map(chip).join("")}</div>`+(cut<cl.length?`<div class="cg"><span>Téma</span>${cl.slice(cut).map(chip).join("")}</div>`:"");
  $("intro").innerHTML=INTRO[st.tab];
  const src=st.data[st.tab];
