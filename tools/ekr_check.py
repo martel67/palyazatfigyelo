@@ -34,6 +34,29 @@ def get(params):
     return json.loads(r.stdout)
 
 
+
+import re, tempfile
+def pdf_deadline(hid):
+    """A hirdetmény PDF-jében a határidő-sorok közelében álló legkésőbbi dátum (ÉÉÉÉ-HH-NN) vagy None."""
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            pdf = os.path.join(d, "h.pdf")
+            subprocess.run(["curl", "-s", "-m", "60", "-o", pdf, f"{API}/{hid}/dokumentum-letoltes"], check=True)
+            txt = subprocess.run(["pdftotext", "-layout", pdf, "-"], capture_output=True, text=True).stdout
+    except Exception:
+        return None
+    lines = txt.splitlines()
+    best = None
+    for i, ln in enumerate(lines):
+        if not re.search(r"benyújtásának határid|ajánlattételi határid", ln, re.I):
+            continue
+        chunk = " ".join(lines[i:i + 8])
+        for y, m, dd in re.findall(r"(20\d\d)[.\-/] ?(\d{1,2})[.\-/] ?(\d{1,2})", chunk):
+            v = f"{y}-{int(m):02d}-{int(dd):02d}"
+            if best is None or v > best:
+                best = v
+    return best
+
 now = datetime.datetime.now(datetime.timezone.utc)
 seen = set(json.load(open(SEEN))) if os.path.exists(SEEN) else set()
 found = {}
@@ -66,6 +89,26 @@ for w in WORDS:
         })
         if w not in item["kulcsszavak"]:
             item["kulcsszavak"].append(w)
+# Lejárt listaadatú eljárások: csak akkor tartjuk meg, ha az eljárásban később újabb hirdetmény
+# (módosítás) jelent meg – ilyenkor a valódi határidő a módosító hirdetmény PDF-jében van.
+for key in [k for k, v in found.items() if v.get("hatarido_ellenorizendo")]:
+    try:
+        lst = get({"oldal": 1, "elemszam": 50, "eljarasTechnikaiAzonosito": key}).get("lista", [])
+    except Exception:
+        lst = []
+    pubs = sorted((x.get("hirdetmenyKozzetetelDatuma") or "", x.get("id")) for x in lst)
+    if len(pubs) < 2 or pubs[-1][0] <= pubs[0][0]:
+        del found[key]
+        continue
+    # A módosító hirdetmény PDF-jéből kiolvassuk az ajánlattételi határidőt.
+    real = pdf_deadline(pubs[-1][1])
+    if not real or real <= now.date().isoformat():
+        del found[key]
+        continue
+    found[key]["modosito_hirdetmeny_id"] = pubs[-1][1]
+    found[key]["modositas_datuma"] = pubs[-1][0][:10]
+    found[key]["hatarido"] = real
+    found[key]["hatarido_forras"] = "módosító hirdetmény PDF-je (ellenőrizd)"
 seen.update(found)
 json.dump(sorted(seen), open(SEEN, "w"))
 json.dump(list(found.values()), open(OUT, "w"), ensure_ascii=False, indent=1)
